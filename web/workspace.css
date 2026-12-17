@@ -1,0 +1,96 @@
+/* Layout chrome is separate from the 16:9 capture surface. */
+:root{--cyan:#7ef5ed;--line:#203e47;--metal:#0a171e;--dim:#85a3ae}
+body{font-family:"Segoe UI","Yu Gothic UI",sans-serif;background:#03090d;grid-template:100% / 100%}
+#viewport{grid-area:1/1;place-self:stretch;container-type:size;display:grid;place-items:center;min-width:0;min-height:0;overflow:hidden}
+#stage{width:min(100cqw,177.77778cqh)}
+#topbar,#strip{z-index:4;left:50%;transform:translateX(-50%);background:#08171ef2;border:1px solid #31525d;border-radius:6px;transition:opacity .2s}
+#topbar{position:fixed;top:14px;width:min(96vw,960px);padding:8px 14px}
+#topbar button,#strip button,#rail button,#inspector button{font-size:13px;font-weight:500;white-space:nowrap}
+#views,#utilities,.signature{display:flex;gap:5px;align-items:center}
+#views{padding:3px;background:#041016;border:1px solid var(--line);border-radius:6px}
+#views button{color:#9db7c1;padding:7px 14px}
+#views [aria-pressed=true],#strip #quickWorkspace{color:var(--cyan);background:#13373f}
+.signature{font:600 18px 'Segoe UI',sans-serif;letter-spacing:4px;color:#dcfffe;gap:10px}
+.signature i{width:24px;height:24px;transform:skew(-20deg);background:repeating-linear-gradient(90deg,var(--cyan) 0 5px,transparent 5px 9px)}
+.signature small{letter-spacing:1px;font-size:11px}
+body.idle[data-layout=immersive] #topbar:not(:focus-within){opacity:0;pointer-events:none}
+#strip{width:min(96vw,960px);gap:5px;padding:8px 14px}
+#strip button{padding:8px 12px}
+#strip #timeline{padding:4px 0 9px}
+#play,#rail #render{background:var(--cyan);color:#062226;font-weight:650}
+#play:hover,#rail #render:hover{background:white}
+#rail,#inspector{display:none}
+#notice{z-index:6;bottom:110px;pointer-events:none}
+#micStatus{z-index:6;top:80px}
+#recording{z-index:10}
+#strip,#notice{backdrop-filter:none}
+#stage.tracking #fixedHud{will-change:transform}
+body[data-eco=on] #stage.simulation :is(#fixedHud,#readout,#mark,#simRecord,#qt,#area,#logo,#switchIcon){filter:none}
+body[data-eco=on] #stage.simulation #optics{background:#04132118}
+#rail:has(#render[hidden]) h2:last-of-type,#modelPane:has(#mix[hidden]),#performancePane:has(#stats[hidden]){display:none}
+body[data-layout=workspace]{grid-template:62px minmax(0,1fr) auto / clamp(150px,13vw,212px) minmax(0,1fr) clamp(224px,21vw,308px)}
+body[data-layout=workspace] #viewport{grid-area:2/2;background:linear-gradient(#10242d55 1px,transparent 1px),linear-gradient(90deg,#10242d55 1px,transparent 1px);background-size:28px 28px}
+body[data-layout=workspace] #stage{box-shadow:0 0 0 1px #264954}
+body[data-layout=workspace] :is(#strip,#topbar){position:static;transform:none;width:100%;max-width:none;border-radius:0;place-self:stretch;box-shadow:none;background:var(--metal);border:0}
+body[data-layout=workspace] #topbar{grid-area:1/1/2/-1;border-bottom:1px solid var(--line);padding:0 20px}
+body[data-layout=workspace] #strip{grid-area:3/1/4/-1;border-top:1px solid var(--line);padding:10px 22px}
+body[data-layout=workspace] :is(#rail,#inspector){display:flex;flex-direction:column;align-self:stretch;justify-self:stretch;min-height:0;overflow:auto;background:var(--metal);padding:16px 14px;scrollbar-color:#31525d transparent;scrollbar-width:thin}
+#rail{grid-area:2/1;border-right:1px solid var(--line)}
+#inspector{grid-area:2/3;border-left:1px solid var(--line)}
+#inspector h2,#rail h2{color:var(--dim);font:600 11px/1.5 'Segoe UI',sans-serif;letter-spacing:2.2px;text-transform:uppercase;margin:6px 4px 12px}
+#rail h2:not(:first-child){padding-top:21px;border-top:1px solid var(--line);margin-top:18px}
+#rail button{display:flex;gap:11px;align-items:center;padding:11px 10px;width:100%;text-align:left}
+#rail button:before{content:'◇';font:17px/1 Consolas;color:#6eddd9}
+#rail #people:before{content:'◎'}#rail #load:before{content:'＋'}#rail #camera:before{content:'◉'}#rail #render:before{content:'↗';color:inherit}
+#rail #load{margin-bottom:4px}
+.localTag{margin-top:auto;padding:24px 8px 4px;font:11px/1.8 Consolas;color:#6db6bc;letter-spacing:2px}
+#modePane{display:flex;gap:6px;flex-wrap:wrap}
+#inspector select,#profileTools :is(input,select){width:100%;min-width:0;font:13px 'Segoe UI','Yu Gothic UI',sans-serif;background:#0e2630;padding:8px;border:1px solid #30515c;border-radius:4px;color:#d2f1f3}
+#inspector button{padding:7px 10px;border:1px solid #274750;color:#a6e1e1;flex:auto}
+#inspector :is(#modelPane,#performancePane){margin-top:16px;border-top:1px solid var(--line);padding-top:10px}
+#inspector :is(#mix,#stats){width:100%;display:flex;align-items:center;justify-content:space-between;text-align:left;border:0;font-size:14px;color:var(--cyan);padding:5px 2px}
+:is(#mix,#stats):after{content:'＋'}
+:is(#mix[aria-expanded=true],#stats[aria-pressed=true]):after{content:'−'}
+#inspector :is(#mixer,#monitor){position:static;display:grid;grid-template-columns:auto 1fr;width:100%;gap:8px;justify-content:stretch;padding:8px 0 0;border:0;background:none;font-size:12px;line-height:1.45}
+#inspector :is(#mixer>span:first-child,select,#voiceControls,#monitor>*){grid-column:1/-1;text-align:left}
+#mixer>span:first-child{font-size:11px}
+#voiceControls{display:grid;grid-template-columns:1fr auto;justify-content:stretch;gap:10px 4px;padding-top:14px}
+#voiceControls label{grid-column:1/-1;justify-content:space-between}
+#voiceControls label:first-child{justify-content:flex-start}
+#voiceControls label:last-of-type{grid-column:1}
+#voiceControls #cueInterval{width:84px}
+#voiceControls #cueVolume{width:42%;min-width:40px}
+#monitor #rateControl{flex-wrap:wrap}
+#monitor #rate{width:64px;flex:1}
+#metrics{white-space:normal}
+#library{width:min(880px,96vw);background:#08161efc;border-color:#39606b;border-radius:10px}
+#profileTools{display:flex;gap:8px;align-items:center}
+#profileTools select{max-width:165px}
+#profileTools button{white-space:nowrap}
+#library .profile{gap:8px}
+#library .profile input{width:21%;border-radius:4px}
+#library .profile input.tag{width:17%}
+#library .profile:hover{background:#102932}
+#library .profile small{font-size:11px}
+body:has(#recording:not([hidden])) :is(#topbar,#inspector,#rail){display:none}
+body:has(#recording:not([hidden])) #viewport{grid-area:1/1/-1/-1}
+@media(max-width:900px){
+ body[data-layout=workspace]{grid-template-columns:120px minmax(0,1fr) 200px}
+ body[data-layout=workspace] :is(#rail,#inspector){padding:9px}
+ #rail button{padding:10px 4px;gap:5px}
+ .signature small{display:none}
+ #topbar #views button,#topbar #utilities button,#strip button{padding:7px}
+}
+@media(max-width:720px){
+ .signature{display:none}
+ body[data-layout=workspace]{grid-template:52px auto minmax(0,1fr) minmax(0,26vh) auto / 100%}
+ body[data-layout=workspace] #rail{grid-area:2/1;flex-direction:row;overflow-x:auto;padding:4px}
+ #rail>div{display:flex}#rail .localTag,#rail h2{display:none}
+ #rail button{width:auto}
+ body[data-layout=workspace] #viewport{grid-area:3/1}
+ body[data-layout=workspace] #inspector{grid-area:4/1}
+ body[data-layout=workspace] #strip{grid-area:5/1}
+ #topbar,#profileTools,#library .profile{flex-wrap:wrap}
+ #library .profile input,#library .profile input.tag{width:43%}
+ #topbar{justify-content:center}
+}

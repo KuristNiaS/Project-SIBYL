@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Project SIBYL · 1.0</title>
+<link rel="icon" href="logo.svg">
+<link rel="stylesheet" href="screen.css?v=export">
+<link rel="stylesheet" href="workspace.css">
+<body data-layout="immersive" class="idle">
+<header id="topbar">
+  <div class="signature"><i></i> SIBYL <small>V1.0</small></div>
+  <div id="views" role="group" aria-label="View">
+    <button data-view="workspace" title="W">Workspace</button>
+    <button data-view="cinema">Cinema</button>
+    <button data-view="immersive" aria-pressed="true" title="Esc">Immersive</button>
+  </div>
+  <div id="utilities"></div>
+</header>
+<aside id="rail">
+  <h2>Sources</h2><div id="sourcesPane"></div>
+  <h2>Library</h2><div id="libraryPane"></div>
+  <h2>Output</h2><div id="outputPane"></div>
+  <div class="localTag">● LOCAL<br>SYS / 01</div>
+</aside>
+<aside id="inspector">
+  <h2>Inspector</h2><div id="modePane"></div>
+  <div id="modelPane"></div>
+  <div id="performancePane"></div>
+</aside>
+<div id="viewport">
+<main id="stage" aria-label="SIBYL tracking view">
+  <img id="scene" alt="" src="assets/field.svg">
+  <video id="footage" playsinline muted loop hidden></video>
+  <div id="optics"></div>
+  <svg id="fixedHud" viewBox="0 0 1024 576" aria-label="Viewfinder and gauges">
+    <defs>
+
+      <filter id="cyanInk" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse" x="1390" y="82" width="97" height="78">
+        <feColorMatrix values="0 0 0 0 .025  0 .88 0 0 .25  0 0 .9 0 .28  -.95 3.4 0 0 -.38"/>
+      </filter>
+      <radialGradient id="visorGlass" gradientUnits="userSpaceOnUse" cx="512" cy="288" r="546">
+        <stop offset=".76" stop-color="#031020" stop-opacity="0"/>
+        <stop offset=".87" stop-color="#081421" stop-opacity=".17"/>
+        <stop offset=".926" stop-color="#04111e" stop-opacity=".28"/>
+        <stop offset="1" stop-color="#010813" stop-opacity=".46"/>
+      </radialGradient>
+      <radialGradient id="lens" cx=".55" cy=".5">
+        <stop stop-color="#0b141a" stop-opacity=".04"/>
+        <stop offset=".78" stop-color="#070d11" stop-opacity=".13"/>
+        <stop offset="1" stop-color="#090d0a" stop-opacity=".33"/>
+      </radialGradient>
+      <linearGradient id="glass" x1="0%" x2="80%" y1="0%" y2="90%">
+        <stop stop-color="#01090e" stop-opacity=".74"/>
+        <stop offset=".6" stop-color="#09171c" stop-opacity=".52"/>
+        <stop offset="1" stop-color="#374144" stop-opacity=".26"/>
+      </linearGradient>
+      <radialGradient id="shade">
+        <stop offset=".55" stop-color="#000" stop-opacity="0"/>
+        <stop offset=".85" stop-color="#020711" stop-opacity=".04"/>
+        <stop offset="1" stop-color="#030507" stop-opacity=".18"/>
+      </radialGradient>
+      <clipPath id="numberMask"><rect id="numberReveal" x="-5" y="3" width="105" height="24"/></clipPath>
+      <clipPath id="wordMask"><rect id="wordReveal" x="-5" y="37" width="85" height="18"/></clipPath>
+      <pattern id="lines" width="3" height="3" patternUnits="userSpaceOnUse">
+        <path d="M.5 0V3" stroke="#85e9fb" stroke-opacity=".15" stroke-width=".6"/>
+      </pattern>
+      <g id="ts"><path fill="#e2e6df" d="M0 0H65L71 9H0Z"/><text x="4" y="7" fill="#11191a" font-size="6">TS No. 001568-003</text></g>
+      <path id="tab" d="M0 0l9-10h3L3 0z" />
+      <clipPath id="portrait"><rect x="9" y="17" width="72" height="91"/></clipPath>
+      <clipPath id="reveal"><rect id="sweep" width="290" height="308"/></clipPath>
+      <clipPath id="areaMask"><circle r="142"/></clipPath>
+      <clipPath id="rimCutouts" clipPathUnits="userSpaceOnUse">
+        <path clip-rule="evenodd" d="M-800 -600H800V600H-800Z M345 -217a84 84 0 1 0 168 0a84 84 0 1 0 -168 0Z M-525 201a142 142 0 1 0 284 0a142 142 0 1 0 -284 0Z"/>
+      </clipPath>
+      <clipPath id="dialMask"><circle r="55"/></clipPath>
+    </defs>
+    <g id="visor">
+      <rect width="1024" height="576" fill="url(#visorGlass)"/>
+      <g transform="translate(512 288)" clip-path="url(#rimCutouts)">
+        <circle r="480" fill="none" stroke="#011120" stroke-opacity=".16" stroke-width="23"/>
+        <circle r="491" fill="none" stroke="#c5dce8" stroke-opacity=".18" stroke-width="1.5"/>
+        <path id="rim" fill="none" stroke="#c9d6db" stroke-opacity=".26" stroke-width="6"
+          d="M-526 -70L-451 -54A454 454 0 0 1 -341 -300M341 -300A454 454 0 0 1 451 -54L526 -70"/>
+        <path fill="none" stroke="#c9d6db" stroke-opacity=".17" stroke-width="3"
+          d="M-452 -48A454 454 0 0 0 -341 300M452 -48A454 454 0 0 1 341 300"/>
+        <g id="ticks" opacity=".64"></g>
+      </g>
+      <g id="switchIcon" transform="translate(17 12)" fill="#d4dbe1" opacity=".63">
+        <g transform="skewX(-14)">
+          <text x="63" y="15" font-size="13">OFF</text>
+          <circle cx="39" cy="56" r="2.6"/><text x="48" y="62" font-size="13">ON</text>
+        </g>
+        <path opacity=".86" d="M74 16L84 20L93 36L86 35L75 57L60 59L56 55L68 51L80 29ZM86 39L92 41L91 49L85 55L80 53Z"/>
+        <path opacity=".7" d="M69 28L72 29L69 35L66 34ZM64 37L67 38L63 45L60 44ZM88 55H94L91 58H85Z"/>
+      </g>
+      <g transform="translate(27 269)" id="logo">
+        <path d="M17 0Q21 3 16 7L19 11V36Q0 36 0 18Q0 2 17 0ZM30 0Q26 3 31 7L28 11V36Q47 36 47 18Q47 2 30 0Z" fill="#087ec1" opacity=".77"/>
+        <g font-family="Arial" font-size="5.3" fill="#1686bf" letter-spacing="2.1"><text y="44" x="7">SIBYL</text><text y="50" x="6">SYSTEM</text></g>
+        <text x="87" y="20" class="italic" font-size="15" opacity=".76">SET</text>
+      </g>
+      <g id="area" transform="translate(129 489)">
+        <circle r="142" fill="url(#lens)" stroke="#eef3fe" stroke-opacity=".51" stroke-width="1.55"/>
+        <g clip-path="url(#areaMask)">
+          <circle r="128" cx="-5" cy="2" fill="#020713" opacity=".32"/>
+          <g id="map"></g>
+          <path d="M-68 -132L-23 -132L111 121L66 121Z" fill="#b8d9e3" opacity=".055"/>
+          <ellipse id="echo" transform="translate(38 -47) rotate(-30)" rx="27" ry="36" opacity=".18" fill="none" stroke="#d0eef6" stroke-width="1.4"/>
+          <g transform="translate(-108 -45) skewX(-5)" opacity=".72">
+            <text font-size="20" class="italic">AREA</text><text y="24" font-size="20">level</text>
+            <text y="66" class="num" transform="translate(1 0)" textLength="50" lengthAdjust="spacingAndGlyphs">02</text>
+            <text x="9" y="83" font-size="11">mode:</text><text x="9" y="96" font-size="11">00145A</text>
+          </g>
+          <g transform="translate(-49 39) skewY(4)">
+            <path d="M12 0H0V16H12M129 1H133V14H129" fill="none" stroke="#fff" opacity=".52" stroke-width="1.25"/>
+            <rect x="2" y="2" width="114" height="12" fill="#13728b" opacity=".38" id="bar"/>
+          </g>
+        </g>
+      </g>
+      <g transform="translate(941 71)" id="upper">
+        <circle r="84" fill="url(#lens)" stroke="#ddecff" stroke-width="1.7" stroke-opacity=".85"/>
+        <circle r="73" cx="6" cy="-4" opacity=".52" fill="#010507"/>
+        <path d="M-84 -13L-21 -21L-15 -16V30L-20 37L-81 40L-86 34Z" stroke="#e2edff" stroke-width="1.4" stroke-opacity=".57" fill="#061522" fill-opacity=".35"/>
+        <svg id="upperIcon" x="-81" y="-12" width="60" height="48" viewBox="1390 82 97 78" overflow="hidden">
+          <g transform="translate(1392 87) rotate(-6 42 28)" stroke="#2db8cc" stroke-width="1.7" stroke-linejoin="round" opacity=".88">
+  <path fill="#135568" fill-opacity=".65" d="M3 14L25 3H67L86 12V35L67 45H25L3 34Z"/>
+  <path fill="none" d="M3 14L26 25H67L86 12M26 25V45M67 25V45M14 9L35 20H58L75 7M16 21V32L24 37M37 31H57M37 36H49M75 24V35"/>
+  <path fill="#219cb3" d="M27 10L36 5H57L65 10L56 15H36Z"/>
+  <path d="M1 42L16 50H36M44 50H67L84 41" fill="none" opacity=".72"/>
+</g>
+        </svg>
+        <g transform="translate(-12 -9) skewY(-3)"><text font-size="9" letter-spacing=".6" opacity=".8">SAFETY</text>
+          <text class="clipState" y="17" fill="#3cb7d6" font-size="17" textLength="61" lengthAdjust="spacingAndGlyphs">RELEASE</text>
+          <text class="stillState" y="17" fill="#199db9" font-size="17">LOCK</text>
+        </g>
+        <text class="clipState" x="-83" y="50" font-size="14" fill="#0ab4ce" textLength="49" lengthAdjust="spacingAndGlyphs">ELIMINATOR</text>
+        <text class="stillState" x="-81" y="50" font-size="15" fill="#099ab6" textLength="128" lengthAdjust="spacingAndGlyphs">NON-LETHAL PARALYZER</text>
+      </g>
+    </g>
+    <rect width="1024" height="576" fill="url(#shade)" pointer-events="none"/>
+  </svg>
+  <svg id="hud" viewBox="0 0 1024 576" aria-label="Live status and profile">
+    <g id="faceLayer" display="none">
+      <g id="scanPanel" transform="translate(873 40) skewY(-3)">
+        <path d="M0 10L12 0H53V40H0Z" fill="#03151b" fill-opacity=".45" stroke="#c8eff9" stroke-opacity=".62"/>
+        <path d="M11 16V9H20M32 9H41V16M11 25V32H20M32 32H41V25" stroke="#29d8ee" stroke-width="2" fill="none"/>
+        <circle cx="26" cy="20" r="6" fill="none" stroke="#29d8ee"/>
+        <text x="65" y="11" font-size="9" letter-spacing=".7">FACE SCAN</text>
+        <text id="scanState" x="64" y="31" font-size="16" fill="#3fe2ef">INIT</text>
+        <text id="scanCount" x="4" y="63" font-size="13" fill="#4fe5f2">00 FACES</text>
+      </g>
+      <g id="boxes" stroke-linecap="square"></g>
+      <g id="simRecord" opacity=".32" transform="translate(819 424) skewY(6)" display="none"></g>
+      <g id="simHud" display="none" transform="translate(738 350) skewY(3)">
+        <path d="M0 17L17 0H149L160 10H249L259 20V121L247 133H10L0 123Z" fill="#031820" fill-opacity=".86" stroke="#86e7ed"/>
+        <path d="M3 22L22 3H143M8 129H92M242 130L256 116V76" fill="none" stroke="#40dbe7" stroke-width="2"/>
+        <path d="M17 28H245M115 98H244M115 124H244" stroke="#81d7de" opacity=".42"/>
+        <text x="24" y="20" font-size="10" letter-spacing=".9" fill="#8ef8ff">ACTING SIMULATION</text>
+        <path d="M176 19H243" stroke="#60dfe7" stroke-width="6" stroke-dasharray="2 2 1 2 4 2" opacity=".78"/>
+        <g transform="translate(57 81)" fill="none">
+          <circle r="42" stroke="#538b97" stroke-width="5" stroke-dasharray="1 3"/>
+          <circle r="36" stroke="#1b4550" stroke-width="3"/>
+          <circle id="meterArc" r="36" pathLength="100" transform="rotate(-90)" stroke-width="3"/>
+          <text id="coefficient" text-anchor="middle" y="10" font-family="Arial,sans-serif" font-size="29" font-weight="900" font-style="italic">042</text>
+        </g>
+        <text x="115" y="43" font-size="11" letter-spacing=".35" id="modelSource">WAITING</text>
+        <g font-size="10" letter-spacing="1" fill="#b2faff">
+          <text x="115" y="61">VOICE</text><text id="audioPct" x="245" y="61" text-anchor="end"/>
+          <text x="115" y="84">FACE</text><text id="motionPct" x="245" y="84" text-anchor="end"/>
+        </g>
+        <path d="M115 67H244M115 90H244" stroke="#2c5360" stroke-width="4"/>
+        <rect id="audioBar" x="115" y="65" height="4" fill="#74f4ff"/>
+        <rect id="motionBar" x="115" y="88" height="4" fill="#ffdc87"/>
+        <path id="sceneCurve" stroke="#84f8ff" stroke-width="1.4" fill="none"/>
+      </g>
+      <g id="trackCard" transform="translate(771 375) skewY(5)">
+        <path d="M0 19L18 1H119L133 12H213L224 24V109L212 121H8L0 113Z" fill="url(#glass)" stroke="#83e8f1" stroke-opacity=".83"/>
+        <use href="#tab" x="20" y="14" fill="#30ddec"/>
+        <text x="37" y="12" font-size="8" fill="#7df9fc">SIBYL  /  TRACK LOG</text>
+        <image id="crop" x="10" y="23" width="70" height="87" preserveAspectRatio="xMidYMid slice"/>
+        <rect x="10" y="23" width="70" height="87" fill="url(#lines)" stroke="#bdecef" stroke-opacity=".5"/>
+        <path d="M90 25H212V46H90Z" fill="#03151a" fill-opacity=".4" stroke="#dfedf0" stroke-opacity=".7"/>
+        <text id="trackCode" x="96" y="40" font-size="13"></text>
+        <text id="trackMode" x="91" y="65" font-size="13" fill="#69f2fa"></text>
+        <text id="pointsCount" x="91" y="81" font-size="10"></text>
+        <path d="M91 96H211" stroke="#18cad7" stroke-width="9" stroke-dasharray="1 2 4 1 3 2" opacity=".65"/>
+        <text id="profileScope" x="91" y="111" font-size="8" letter-spacing="1.2">LOCAL SESSION</text>
+      </g>
+    </g>
+    <g id="qt" transform="translate(939 255)" aria-label="QT">
+      <g id="labels" font-family="Impact,Arial Narrow" font-weight="bold">
+        <text>QT-01</text><text>QT-02</text><text>QT-03</text><text>ANALYSE</text><text>SEARCH</text>
+      </g>
+      <path opacity=".73" d="M89 -15H70L39 4L55 18V58L39 72L69 90H89L65 65V9ZM39 16L24 31V45L39 58V47L37 42V34L39 26ZM18 43H11L16 55H23Z"/>
+    </g>
+    <g id="mark" transform="translate(506 133)" stroke="#ff6060">
+      <rect x="-10" y="-10" width="20" height="20" fill="#ff3022" opacity=".3" stroke-width="3"/>
+      <rect x="-7.5" y="-7.5" width="15" height="15" fill="none" stroke="#ffa398" stroke-width="1.3"/>
+    </g>
+    <g id="readout" transform="translate(601 145)">
+      <circle r="56" fill="url(#lens)" stroke="#dce6f6" stroke-width="1.5" stroke-opacity=".71"/>
+      <circle r="47" cy="3" fill="#091223" opacity=".16"/>
+      <g id="dial" clip-path="url(#dialMask)" fill="#c4a125" opacity=".6">
+        <rect x="-46" y="-21" width="21" height="16" transform="rotate(-41 -36 -13)"/>
+        <rect x="-28" y="2" width="21" height="16" transform="rotate(-36 -18 10)"/>
+        <rect x="-13" y="25" width="21" height="16" transform="rotate(-30 -3 33)"/>
+      </g>
+      <g class="italic" transform="translate(-2 -18)">
+        <path d="M-3 -8H72V2H-3ZM-3 27H54V36H-3Z" fill="#050a08" opacity=".54"/>
+        <text id="readLabel" font-size="9" opacity=".87" textLength="67" lengthAdjust="spacingAndGlyphs">CRIME COEFFICIENT:</text>
+        <g clip-path="url(#numberMask)">
+          <rect id="numberFlash" x="-2" y="3" width="66" height="23" fill="#10e7e6"/>
+          <text id="value" class="num" y="23" textLength="63" lengthAdjust="spacingAndGlyphs" font-size="25">322.4</text>
+          <text id="readUnit" x="65" y="23" font-size="15">~ 300</text>
+        </g>
+        <text id="stateLabel" y="35" font-size="9">TARGET:</text>
+        <g clip-path="url(#wordMask)">
+          <rect id="wordFlash" x="-2" y="37" width="62" height="15" fill="#10e7e6"/>
+          <text y="49" font-size="14" id="verdict">Execution</text>
+        </g>
+      </g>
+    </g>
+    <g id="records">
+      <g clip-path="url(#reveal)">
+        <g id="dossier" transform="translate(0 1) skewY(6)">
+          <use href="#ts"/>
+          <path d="M16 33L36 10H134L151 26H230L236 32V143L229 150H14L3 139V58L11 49V37Z" fill="url(#glass)" stroke="#e2e9e0" stroke-opacity=".61"/>
+          <path d="M23 28L35 14H134M35 27H200M18 97H218M18 101H218" stroke="#eee" opacity=".45" stroke-width=".7" fill="none"/>
+          <use href="#tab" x="26" y="26"/>
+          <text x="40" y="23" font-size="8">ID-CTRL 0457</text>
+          <rect x="20" y="30" width="5" height="9"/>
+          <text x="28" y="38" font-size="11" textLength="181" lengthAdjust="spacingAndGlyphs">CRIMINAL INVESTIGATION DEPARTMENT</text>
+          <g font-size="5" fill="#0b1615"><path d="M20 49H53V55H20ZM20 72H51V78H20ZM118 62H152V68H118Z" fill="#e1e8e4"/>
+          <text x="22" y="54">NAME</text><text x="22" y="77">ID NUMBER</text><text x="120" y="67">OCCUPATION</text></g>
+          <text id="name" x="20" y="67" font-size="11">REN KIRISHIMA</text>
+          <text id="code" x="20" y="89" font-size="10">00475-CFRA-00138-1</text>
+          <text x="118" y="91" font-size="24" fill="#0bb0c9">INSPECTOR</text>
+          <path d="M211 65L204 72L211 79M216 65L209 72L216 79" stroke="white" stroke-width="2" fill="none"/>
+          <rect x="19" y="106" width="108" height="20" fill="#086570" opacity=".29"/>
+          <path id="data" d="M20 111H95M20 116H65M20 121H124" stroke="#18cddd" stroke-width="3" stroke-dasharray="1 2 4 1 3 2" opacity=".53"/>
+          <text x="20" y="133" fill="#16afbb" font-size="7">C.I.D. 00475</text>
+        </g>
+        <g id="badge" transform="translate(84 120) skewY(6)">
+          <path d="M0 16L17 0H195L208 15V116L196 124H95L85 133H10L0 120Z" fill="url(#glass)" stroke="#27c5d9" stroke-opacity=".78"/>
+          <use href="#tab" x="18" y="12" fill="#08bed2"/>
+          <text x="34" y="10" font-size="8" fill="#24b4be">ID-CTRL 0457</text>
+          <g clip-path="url(#portrait)"><image id="photo" href="assets/field.svg" x="-47" y="16" width="184" height="104" preserveAspectRatio="xMidYMid slice"/></g>
+          <rect x="9" y="17" width="72" height="91" fill="url(#lines)"/>
+          <rect x="89" y="23" width="108" height="18" stroke="#dae4df" stroke-width=".8" fill="#091312" fill-opacity=".3"/>
+          <text id="badgeId" x="92" y="36" font-size="11">ID: 00475-CFRA-00138-1</text>
+          <text id="jpName" x="89" y="59" font-size="14" font-family="Yu Gothic, sans-serif">霧島 蓮</text>
+          <text id="born" x="89" y="75" font-size="9.5">2082年8月27日生 30歳</text>
+          <rect x="89" y="80" width="110" height="11" fill="#08c2d2" opacity=".32"/>
+          <path d="M90 85H193" stroke="#14bcca" stroke-width="6" stroke-dasharray="1 2 .5 1 2 3" opacity=".57"/>
+          <rect x="0" y="13" width="208" height="99" fill="url(#lines)"/>
+        </g>
+      </g>
+    </g>
+    <g id="signal" transform="translate(744 211) skewY(5)">
+      <path d="M0 20L20 0H141L155 12H248L258 22V170L245 183H12L0 171Z" fill="#07191f" fill-opacity=".79" stroke="#9ac6c9"/>
+      <use href="#tab" x="17" y="20" fill="#22d5df"/>
+      <text x="35" y="19" font-size="10" fill="#86f6f6">SIBYL   /   VIDEO SIGNAL</text>
+      <path d="M14 29H245M14 71H245M14 137H245" stroke="#adf6ff" opacity=".34"/>
+      <text x="15" y="45" font-size="10">FRAME DIFFERENCE</text>
+      <text x="148" y="45" font-size="10">ROLLING MEAN</text>
+      <text id="difference" x="15" y="65" font-size="19">—</text>
+      <text id="average" x="148" y="65" font-size="19" fill="#62edf0">—</text>
+      <path d="M15 103H243M15 79V127H243M91 79V127M167 79V127" stroke="#b7dfeb" opacity=".24" fill="none"/>
+      <path id="curve" fill="none" stroke="#58e0e8" stroke-width="1.5"/>
+      <text x="15" y="152" font-size="9" fill="#9cbec1">SOURCE TIME</text>
+      <text id="signalState" x="147" y="152" font-size="9" fill="#9cbec1">WAITING</text>
+      <text id="streamTime" x="15" y="171" font-size="16">00:00.000</text>
+      <text id="streamFrames" x="147" y="171" font-size="16">0 FRAMES</text>
+    </g>
+  </svg>
+  <img id="original" src="assets/field.svg" hidden alt="Calibration field">
+  <div id="cut" hidden></div>
+  <input type="range" id="split" min="0" max="100" value="50" hidden aria-label="Comparison slider">
+</main>
+</div>
+<aside id="monitor" hidden aria-label="Processing status">
+  <span id="metrics"></span>
+  <button id="delay" title="Apply delay to rolling statistics only">Delay 0 ms</button>
+  <label id="ecoControl" hidden title="Limit face detection to 384 px and 6 FPS"><input id="eco" type="checkbox"> Eco</label>
+  <label id="rateControl">Rate limit <input type="range" min="4" max="20" value="10" id="rate"><output id="rateText">10 FPS</output></label>
+</aside>
+<nav id="strip" aria-label="Playback controls">
+  <button id="quickWorkspace" title="W">Workspace</button>
+  <div id="mixer" hidden>
+    <span>Fictional acting effect · Audio is shared across faces</span>
+    <select id="inputs" aria-label="Model inputs">
+      <option value="auto">Face + voice</option>
+      <option value="face">Face only</option>
+      <option value="voice">Voice only</option>
+    </select>
+    <select id="fusion" aria-label="Fusion model">
+      <option value="v3">V3 · GRU</option>
+      <option value="v2">V2 · MLP</option>
+      <option value="v1">V1 · Ridge</option>
+    </select>
+    <select id="displayScale" aria-label="Display scale" title="Display scale">
+      <option value="everyday">Everyday</option>
+      <option value="original">Original scale</option>
+    </select>
+    <b style="color:#ead062">0–99.9</b><span>Below limit</span>
+    <b style="color:#6ce6ff">100–299.9</b><span>Elevated</span>
+    <b style="color:#ff729b">300+</b><span>Critical</span>
+    <div id="voiceControls">
+      <label><input type="checkbox" id="announce" autocomplete="off"> System tones</label>
+      <label>Min. interval
+        <select id="cueInterval">
+          <option value="5">5 s</option><option value="10" selected>10 s</option>
+          <option value="15">15 s</option><option value="30">30 s</option><option value="60">60 s</option>
+        </select>
+      </label>
+      <label>Tone volume <input type="range" id="cueVolume" min="0" max="100" value="75"></label>
+      <output id="volumeText" for="cueVolume">75%</output>
+    </div>
+  </div>
+  <div id="timeline" hidden><span id="sourceName"></span><span id="clock">00:00</span><input id="seek" type="range" value="0" min="0" max="1" step=".01" aria-label="Timeline"><span id="duration"></span></div>
+  <button id="load">Open video</button>
+  <button id="camera" aria-pressed="false" title="Microphone access is separate.">Camera</button>
+  <button id="sample">Demo</button>
+  <button id="play" title="Space">Pause</button>
+  <button id="restart" title="R">Replay</button>
+  <button id="speed" title="Speed">1×</button>
+  <button id="detail" title="I" aria-pressed="false">Show profile</button>
+  <button hidden id="compare" title="C">Compare</button>
+  <button hidden id="browse" title="G">Gallery</button>
+  <select id="mode" aria-label="Overlay mode" hidden>
+    <option value="sim" selected>Simulation</option>
+    <option value="face">Face tracking</option><option value="signal">Video data</option><option value="story">Story</option>
+  </select>
+  <button id="mix" hidden aria-expanded="false" aria-controls="mixer">Mix</button>
+  <button id="sound" hidden aria-pressed="false">Sound off</button>
+  <button id="mic" hidden aria-pressed="false" title="Use the microphone for the scene audio meter">Mic off</button>
+  <button id="lock" hidden title="Click a face to pin it. Press A for automatic selection.">Auto</button>
+  <button id="model" hidden title="Switch between 6 and 478 landmarks">Lite · 6</button>
+  <button id="points" hidden aria-pressed="false">Points</button>
+  <button id="people" title="Manage local profiles">Profiles</button>
+  <button id="stats" hidden aria-pressed="false">Stats</button>
+  <button id="render" hidden>Export</button>
+  <input id="file" type="file" accept="video/*" hidden>
+  <button id="reset" hidden>Scene</button>
+  <button id="expand" title="F">Full screen</button>
+  <button id="language" type="button">日本語</button>
+</nav>
+<div id="notice" role="status"></div>
+<span id="micStatus" hidden role="status">MIC ON</span>
+<aside id="recording" hidden aria-label="Export progress">
+  <span id="progressText" role="status"></span>
+  <progress id="progress" max="1" value="0"></progress>
+  <button id="cancelRender">Cancel</button>
+</aside>
+<dialog id="library" aria-labelledby="libraryTitle">
+  <header>
+    <h1 id="libraryTitle">Profiles <small> / SIBYL · LOCAL ID</small></h1>
+    <button id="exitLibrary" aria-label="Close profiles">Close  ×</button>
+  </header>
+  <div class="peopleIntro" id="enrollTools">
+    <div><b>Current frame</b><p>Choose a clear front view. Saved faces are matched automatically.</p></div>
+    <label><input id="autoEnroll" type="checkbox">Auto-enroll for this source</label>
+  </div>
+  <div id="candidates"></div>
+  <p id="libraryStatus" role="status"></p>
+  <div class="peopleIntro"><b>Saved profiles <small id="total"></small></b><button id="reloadPeople">Refresh</button></div>
+  <div id="profileTools">
+    <input type="search" id="findProfile" placeholder="Search ID, name or tag" aria-label="Search ID, name or tag">
+    <select id="profileOrder" aria-label="Sort profiles">
+      <option value="recent">Recently seen</option>
+      <option value="name">Name</option>
+      <option value="visits">Most visits</option>
+      <option value="id">Profile ID</option>
+    </select>
+    <button id="goTracking">Open tracking</button>
+  </div>
+  <div id="profiles"></div>
+  <p class="privacy">Only enroll people with their consent. Face features, names and visits stay on this device. Photos are not stored. Side views, obstructions and similar faces can cause errors.</p>
+</dialog>
+<dialog id="output" aria-labelledby="outputTitle">
+  <header><h1 id="outputTitle">Export</h1><button id="closeOutput" aria-label="Close">Close  ×</button></header>
+  <p id="outputInfo"></p>
+  <select id="quality" aria-label="Export quality">
+    <option value="540">Lite　960 × 540　up to 24 FPS</option>
+    <option value="720">Standard　1280 × 720　up to 30 FPS</option>
+  </select>
+  <p id="outputNote"></p>
+  <button id="startRender">Start export</button>
+  <a id="download" hidden>Save video ↓</a>
+</dialog>
+<dialog id="gallery" aria-labelledby="heading">
+  <header><h1 id="heading">References <small> / PSYCHO-PASS</small></h1><button id="close">Close  ×</button></header>
+  <div id="frames"></div>
+  <p>The first three images show the scan view. Open an image to see it at full size. The reconstruction is unofficial and its profiles and readings are fictional.</p>
+</dialog>
+<script src="language.js"></script>
+<script src="sources.js"></script>
+<script src="stream.js"></script>
+<script src="demo-levels.js"></script>
+<script src="features.js"></script>
+<script src="acting-model.js"></script>
+<script src="acting-v2.js"></script>
+<script src="mlp.js"></script>
+<script src="sequence.js"></script>
+<script src="acting-v3.js"></script>
+<script src="gru.js"></script>
+<script src="scene.js"></script>
+<script src="follow.js"></script>
+<script src="announcer.js"></script>
+<script src="simulation.js"></script>
+<script src="face-hud.js"></script>
+<script src="people.js"></script>
+<script src="export.js"></script>
+<script src="workspace.js"></script>
+<script src="motion.js?v=export"></script>
+</body>
+</html>
