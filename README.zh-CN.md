@@ -8,6 +8,16 @@
 
 演示片使用实际模型输出，按每秒 30 帧离线渲染。双人片段仅在展示时补帧，检测使用原始帧。实时预览会根据检测耗时调整分辨率，并对跟踪框进行短时运动补偿。实时预览和应用内导出的帧率取决于设备负载。
 
+## 双路 GRU 模型架构
+
+[![面部动作和声音分别经过两个 GRU，与窗口统计量融合为 103 维向量，再估计表演强度。](docs/figures/SIBYL-V3-ZH.png)](docs/figures/SIBYL-V3-ZH.pdf)
+
+[矢量 PDF](docs/figures/SIBYL-V3-ZH.pdf) · [可编辑 SVG](docs/figures/SIBYL-V3-ZH.svg) · [English figure](docs/figures/SIBYL-V3-EN.png) · [图注与数据来源](docs/figures/Captions.md)
+
+模型将最近 3.2 秒的面部动作和声音对齐为 16 个时间步，分别送入两路 GRU。线性读出层结合 80 维时序特征与 23 维窗口统计量，估计 1–5 分的表演强度。界面将平滑后的评分映射为虚构指数。
+
+图中曲线取自 RAVDESS 训练集中的一段表演，仅用于展示流程。图示按 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) 共享。
+
 ## 在 Windows 上启动
 
 完整解压，安装 Python 3.10 或更新版本，使用支持 WebGL 2 和 OffscreenCanvas 的新版 Chrome 或 Edge。在目录中打开 PowerShell 并执行以下命令。

@@ -39,6 +39,16 @@ Use **Profiles** to search by ID, name or tag, sort by visits or last seen, edit
 
 Local SQLite stores face embeddings, optional labels and visit information in `data/people.sqlite3` without application-level encryption. A face crop is sent only to your loopback server for enrollment or matching. The app does not save the crop. Never share the data directory. Simulation uses temporary tracks and keeps scores separate from profiles. The sound track is shared across visible actors.
 
+## Dual-stream GRU architecture
+
+[![Facial motion and voice enter separate GRUs. Their states and window statistics form a 103-feature vector for acting intensity regression.](docs/figures/SIBYL-V3-EN.png)](docs/figures/SIBYL-V3-EN.pdf)
+
+[Vector PDF](docs/figures/SIBYL-V3-EN.pdf) · [Editable SVG](docs/figures/SIBYL-V3-EN.svg) · [中文图解](docs/figures/SIBYL-V3-ZH.png) · [Caption and data credits](docs/figures/Captions.md)
+
+Each GRU reads 16 aligned time steps from the last 3.2 seconds. The readout combines 80 features from the two hidden-state sequences with 23 window statistics. It estimates perceived acting intensity on a 1–5 scale. A separate display function converts the smoothed rating into a fictional index.
+
+The example traces use one RAVDESS performance from the training set. The figure is shared under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+
 ## Architecture
 
 ```text
@@ -48,7 +58,7 @@ Local video / camera
   └── Tracking mode → loopback Python → YuNet + SFace → SQLite
 ```
 
-V3 uses 2,840 parameters. The ensemble of two recurrent branches estimates acting intensity. Single-input mode uses a Ridge baseline. Six-fold evaluation on 1,437 paired clips from 24 actors yielded a mean absolute error of 0.413 on a 1–5 scale. The displayed scale is an artistic calibration. Studio performances may not generalize to conversational video.
+V3 uses 2,840 trainable parameters. Single-input mode uses a Ridge baseline. Six-fold evaluation on 1,437 paired clips from 24 actors yielded a mean absolute error of 0.413 on a 1–5 scale. Studio performances may not generalize to conversational video.
 
 ## Development
 
