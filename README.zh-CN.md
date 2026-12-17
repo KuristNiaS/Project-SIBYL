@@ -1,6 +1,6 @@
 # Project SIBYL v1.0
 
-[English](README.md) · [演示片](https://github.com/KuristNiaS/Project-SIBYL/releases/download/v1.0/Project-SIBYL-v1.0.mp4) · [中文字幕](docs/Project-SIBYL-v1.0.zh-CN.srt) · [数据和模型](training/README.md) · [素材署名](CREDITS.md)
+[English](README.md) · [新版演示片（89 秒）](https://github.com/KuristNiaS/Project-SIBYL/releases/download/v1.0/Project-SIBYL-v1.0-Architecture.mp4) · [中文字幕](https://github.com/KuristNiaS/Project-SIBYL/releases/download/v1.0/Project-SIBYL-v1.0-Architecture.zh-CN.srt) · [原版演示片（63 秒）](https://github.com/KuristNiaS/Project-SIBYL/releases/download/v1.0/Project-SIBYL-v1.0.mp4) · [数据和模型](training/README.md) · [素材署名](CREDITS.md)
 
 这是一个本地运行的科幻风格表演模拟器。面部动作和声音的变化用于驱动画面中的虚构读数，无法用于判断真实犯罪风险或心理状态。界面提供英语和日语。
 
@@ -10,11 +10,13 @@
 
 ## 双路 GRU 模型架构
 
+新版演示片从 **00:24** 开始，将同一段表演拆分为面部关键点和声音波形。镜头沿着两路 GRU 推进到融合与输出，**00:46** 展示架构全景。
+
 [![面部动作和声音分别经过两个 GRU，与窗口统计量融合为 103 维向量，再估计表演强度。](docs/figures/SIBYL-V3-ZH.png)](docs/figures/SIBYL-V3-ZH.pdf)
 
 [矢量 PDF](docs/figures/SIBYL-V3-ZH.pdf) · [可编辑 SVG](docs/figures/SIBYL-V3-ZH.svg) · [English figure](docs/figures/SIBYL-V3-EN.png) · [图注与数据来源](docs/figures/Captions.md)
 
-模型将最近 3.2 秒的面部动作和声音对齐为 16 个时间步，分别送入两路 GRU。线性读出层结合 80 维时序特征与 23 维窗口统计量，估计 1–5 分的表演强度。界面将平滑后的评分映射为虚构指数。
+模型将最近 3.2 秒的面部动作和声音对齐为 16 个时间步，分别送入两路 GRU。80 维时序特征与 23 维窗口统计量拼接后，由单个全连接层（103 → 1）估计 1–5 分的表演强度。V2 MLP 是可单独选择的另一种模型。界面将平滑后的评分映射为虚构指数。
 
 图中曲线取自 RAVDESS 训练集中的一段表演，仅用于展示流程。图示按 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) 共享。
 

@@ -6,7 +6,9 @@
 
 A local desktop browser app for face tracking, audiovisual performance visualization and optional, consent-based profiles. The display is inspired by science fiction. The fictional number represents a visual effect driven by changes in movement and sound. It cannot establish criminal intent, mental state or real-world risk.
 
-**Watch the [63-second system demo](https://github.com/KuristNiaS/Project-SIBYL/releases/download/v1.0/Project-SIBYL-v1.0.mp4)** · [Chinese subtitles](docs/Project-SIBYL-v1.0.zh-CN.srt)
+**[Watch the 89-second demo](https://github.com/KuristNiaS/Project-SIBYL/releases/download/v1.0/Project-SIBYL-v1.0-Architecture.mp4)** · [Chinese subtitles](https://github.com/KuristNiaS/Project-SIBYL/releases/download/v1.0/Project-SIBYL-v1.0-Architecture.zh-CN.srt) · [Original 63-second cut](https://github.com/KuristNiaS/Project-SIBYL/releases/download/v1.0/Project-SIBYL-v1.0.mp4)
+
+At **00:24**, the actor's clip splits into facial landmarks and an audio waveform. Follow both streams through the GRUs to the 103-input linear layer, then see the full architecture at **00:46**.
 
 The film uses actual model output rendered offline at 30 FPS. The two-person sequence uses interpolation for playback only. Detection uses original frames. Live preview adjusts detection resolution to the workload and briefly extrapolates the motion of the overlay. Preview and in-app export frame rates depend on the device and its current load.
 
@@ -45,7 +47,7 @@ Local SQLite stores face embeddings, optional labels and visit information in `d
 
 [Vector PDF](docs/figures/SIBYL-V3-EN.pdf) · [Editable SVG](docs/figures/SIBYL-V3-EN.svg) · [中文图解](docs/figures/SIBYL-V3-ZH.png) · [Caption and data credits](docs/figures/Captions.md)
 
-Each GRU reads 16 aligned time steps from the last 3.2 seconds. The readout combines 80 features from the two hidden-state sequences with 23 window statistics. It estimates perceived acting intensity on a 1–5 scale. A separate display function converts the smoothed rating into a fictional index.
+Each GRU reads 16 aligned time steps from the last 3.2 seconds. The readout combines 80 features from the two hidden-state sequences with 23 window statistics. A single fully connected layer (103 → 1) estimates perceived acting intensity on a 1–5 scale. The V2 MLP is a separate model option. A display function converts the smoothed rating into a fictional index.
 
 The example traces use one RAVDESS performance from the training set. The figure is shared under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
 
