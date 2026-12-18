@@ -87,7 +87,7 @@ const peopleBook = (() => {
 
   function observe(s) {
     const now=performance.now(),auto=el('autoEnroll').checked;
-    if(s!==session || !faceMode() || simMode() || (!count&&!auto) || busy || error || !s.faces.length ||
+    if(s!==session || !faceMode() || (!count&&!auto) || busy || error || !s.faces.length ||
         document.hidden || exportJob || document.querySelector('dialog[open]'))return;
     if(now<next){
       clearTimeout(timer);
@@ -121,15 +121,9 @@ const peopleBook = (() => {
   function renderFaces() {
     const list=el('candidates');
     list.replaceChildren();
-    const tracking=faceMode()&&!simMode();
-    el('enrollTools').hidden=!tracking;
-    el('goTracking').hidden=tracking||!source||comparing;
-    if(!tracking){
-      list.append(node('p',tr("Select Face tracking to enroll.")));
-      return;
-    }
+    el('enrollTools').hidden=!faceMode();
     if(!faceMode()||!session?.faces.length){
-      list.append(node('p',tr("No face to enroll. Pause on a clear face in Tracking mode.")));
+      list.append(node('p',tr("No face to enroll. Pause on a clear face.")));
       return;
     }
     for(const f of session.faces) {
@@ -232,7 +226,7 @@ const peopleBook = (() => {
     reset();
     manage().then(()=>{if(session)observe(session)}).catch(e=>{error=e.message;note(tr("Profiles unavailable · ")+error)});
     el('people').onclick=()=>{
-      el('autoEnroll').disabled=!faceMode()||simMode();
+      el('autoEnroll').disabled=!faceMode();
       el('findProfile').value='';
       el('library').showModal();
       sync();
@@ -240,11 +234,6 @@ const peopleBook = (() => {
     };
     el('reloadPeople').onclick=()=>action();
     el('findProfile').oninput=el('profileOrder').onchange=()=>renderList();
-    el('goTracking').onclick=()=>{
-      el('library').close();
-      el('mode').value='face';
-      el('mode').dispatchEvent(new Event('change'));
-    };
     el('autoEnroll').onchange=e=>{
       setAuto(e.target.checked);
       status(e.target.checked?tr("Clear faces seen twice will be enrolled during playback. Switching sources turns this off."):tr("Auto-enrollment off. Saved faces will still be matched."));
@@ -255,11 +244,8 @@ const peopleBook = (() => {
       el('profiles').replaceChildren();
       el('candidates').replaceChildren();
       sync();wake();
+      if(session)observe(session);
     };
   }
-  function pause(){
-    clearTimeout(timer);
-    setAuto(false);
-  }
-  return {init,observe,reset,pause};
+  return {init,observe,reset};
 })();

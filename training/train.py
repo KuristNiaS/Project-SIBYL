@@ -17,21 +17,21 @@ OUTPUT = HERE.parent / "web" / "acting-model.js"
 REGULARIZATION = 30.0
 
 
-def ratings():
+def ratings(channel="01"):
     if hashlib.sha256(RATINGS.read_bytes()).hexdigest() != RATINGS_HASH:
         raise ValueError("Ratings checksum mismatch")
     with ZipFile(RATINGS) as sheet:
         strings = ["".join(x.itertext()) for x in ET.fromstring(sheet.read("xl/sharedStrings.xml"))]
-        rows = ET.fromstring(sheet.read("xl/worksheets/sheet1.xml")).findall(".//{*}row")
+        rows = ET.fromstring(sheet.read(f"xl/worksheets/sheet{int(channel)}.xml")).findall(".//{*}row")
         assert strings[int(rows[1][11].findtext("{*}v"))] == "Intensity(M)"
         labels = {}
         for row in rows[2:]:
             if not len(row) or row[0].get("t") != "s":
                 continue
             key = strings[int(row[0].findtext("{*}v"))]
-            if key.startswith("01-01-"):
+            if key.startswith(f"01-{channel}-"):
                 labels[Path(key).stem] = float(row[11].findtext("{*}v"))
-        assert len(labels) == 1440
+        assert len(labels) == {"01": 1440, "02": 1012}[channel]
         return labels
 
 
@@ -51,15 +51,16 @@ def read_points(raw, indices):
     return faces
 
 
-def extract(*, sequences=False, with_keys=False):
-    if not (valid("face") and valid("speech")):
+def extract(*, sequences=False, with_keys=False, channel="01"):
+    name = {"01": "speech", "02": "song"}[channel]
+    if not (valid("face") and valid(name)):
         raise RuntimeError("Run python training/download.py first")
     dataset = []
-    labels = ratings()
+    labels = ratings(channel)
     command = ["node", str(HERE / "extract.cjs")]
     if sequences:
         command.append("--sequences")
-    with ZipFile(DATA / "face.zip") as tracks, ZipFile(DATA / "speech.zip") as audio, \
+    with ZipFile(DATA / "face.zip") as tracks, ZipFile(DATA / (name + ".zip")) as audio, \
             subprocess.Popen(command, stdin=subprocess.PIPE,
                              stdout=subprocess.PIPE, text=True) as node:
         indices = json.loads(node.stdout.readline())
@@ -68,7 +69,7 @@ def extract(*, sequences=False, with_keys=False):
             if not key.endswith(".wav") or Path(key).name.startswith("."):
                 continue
             code = Path(key).stem.split("-")
-            if code[1] != "01":
+            if code[1] != channel:
                 continue
             actor = int(code[-1])
             paired = "-".join(["01", *code[1:]])
@@ -89,7 +90,7 @@ def extract(*, sequences=False, with_keys=False):
             if len(dataset) % 240 == 0:
                 print(len(dataset), "paired trials", flush=True)
         node.stdin.close()
-    assert len(dataset) == 1440
+    assert len(dataset) == len(labels)
     return dataset
 
 

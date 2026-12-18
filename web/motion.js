@@ -10,17 +10,13 @@ function attr(id,key,value){
 }
 const move = (id, x, y) => attr(id,'transform','translate('+x+' '+y+')');
 const clamp = x => Math.max(0,Math.min(x,1));
-const ease = x => 1-Math.pow(1-clamp(x),3);
 const lerp = (a,b,k) => a+(b-a)*k;
 const video = el('footage');
 const still = {name:'DEMO', jp:'デモ', code:'00475-AECJ-30157-1', birth:'2092年4月1日生 20歳', src:'assets/field.svg'};
-const demo = {name:'REN KIRISHIMA', jp:'霧島 蓮', code:'00475-CFRA-00138-1', birth:'2082年8月27日生 30歳', src:'assets/field.svg'};
-let expanded=false;
 let comparing=false, paused=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let elapsed=paused?3:0, last=performance.now(), speed=1, source='';
+let speed=1, source='';
 const stopped = () => paused || comparing || !!exportJob || el('gallery').open || el('output').open || el('library').open || document.hidden;
-const pipeline = new StreamPipeline();
-const reader = new VideoFrames(video, present, () => !faceMode());
+const reader = new VideoFrames(video, present, () => false);
 let session, FaceSession, model='lite', showPoints=false;
 const rateLimit={face:10,sim:8,eco:6};
 try{el('eco').checked=localStorage.getItem('sibyl.eco')==='on'}catch{}
@@ -39,10 +35,8 @@ let camera=null, cameraTicket=0;
 const simMode = () => !!source && !comparing && el('mode').value==='sim';
 const faceMode = () => simMode() || (!!source && !comparing && el('mode').value==='face');
 const demoFile = () => el('mode').value==='sim'?'av-demo.mp4':'demo.mp4';
-let measured=true, monitoring=false, lastStatus=-Infinity;
+let monitoring=false;
 const isLive = () => !!source && typeof source !== 'string';
-const signalMode = () => !!source && !comparing && measured;
-const pct = n => n == null ? '—' : n.toFixed(2)+'%';
 
 function formatTime(t) {
   const ms=Math.floor(t*1000);
@@ -50,44 +44,15 @@ function formatTime(t) {
     String(Math.floor(ms/1000)%60).padStart(2,'0')+'.'+String(ms%1000).padStart(3,'0');
 }
 
-function drawSignal(t,stats) {
-  const p=stats.latest, avg=stats.currentSummary;
-  el('value').textContent=p ? p.light.toFixed(1) : '—';
-  el('verdict').textContent=isLive()?'Stream':'Playback';
-  el('difference').textContent=pct(p?.change);
-  el('average').textContent=pct(avg?.average);
-  el('signalState').textContent=stats.failed?'ERROR':avg?'RESULT   −'+(p.time-avg.time).toFixed(2)+' s':'WAITING';
-  el('streamTime').textContent=formatTime(t);
-  el('streamFrames').textContent=stats.count+' FRAMES';
-  attr('signal','opacity',ease(t/.6));
-  const points=stats.samples;
-  const peak=Math.max(1,...points.map(s=>s.change||0));
-  attr('curve','d',points.map((s,i)=>(i?'L':'M')+(243-(p.time-s.time)*76).toFixed(1)+' '+
-    (127-46*(s.change||0)/peak).toFixed(1)).join(''));
-}
-
 function present(frameData) {
-  if(!source || stopped())return;
-  if(faceMode()){
-    if(simMode())simulation.sample(frameData.time);
-    session.sample(frameData.time);
-    return;
-  }
-  const current=pipeline.push(frameData);
-  elapsed=current.time-pipeline.started;
-  paint(elapsed);
-  if(monitoring && frameData.now-lastStatus>=150) {
-    const recent=pipeline.samples.filter(s=>s.now>frameData.now-1000);
-    const fps=recent.length>1?(recent.length-1)*1000/(frameData.now-recent[0].now):0;
-    el('metrics').textContent=(isLive()?tr("Stream"):tr("File"))+' · '+fps.toFixed(1)+tr(" FPS · ")+pipeline.count+
-      tr(" frames · pending ")+Number(!!pipeline.pending)+tr(" · merged ")+pipeline.skipped+tr(" · expired ")+pipeline.expired;
-    lastStatus=frameData.now;
-  }
+  if(!faceMode()||stopped())return;
+  if(simMode())simulation.sample(frameData.time);
+  session.sample(frameData.time);
 }
 
 function refreshTracking(s){
   if(!faceMode()||exportJob||s!==session)return;
-  if(!simMode())peopleBook.observe(s);
+  peopleBook.observe(s);
   paintFaces(s);
   hudText('lock',s.pin?tr("Unpin ")+trackId(s.pin):tr("Auto"));
   const fps=video.paused?0:s.times.filter(t=>t>performance.now()-1000).length;
@@ -109,9 +74,8 @@ function resetTracking(){
   refreshTracking(session);
 }
 function setOverlay() {
-  const data=signalMode();
   const track=faceMode();
-  simulation.update();
+  attr('hud','display',track||comparing?'inline':'none');
   el('stage').classList.toggle('tracking',track);
   el('stage').classList.toggle('simulation',simMode());
   attr('faceLayer','display',track?'inline':'none');
@@ -128,18 +92,16 @@ function setOverlay() {
   }
   for(const id of ['model','points','lock','rateControl'])el(id).hidden=!track;
   el('model').hidden=!track||simMode();
-  el('delay').hidden=track;
   el('ecoControl').hidden=!simMode();
   el('timeline').hidden=!source||isLive()||comparing;
-  el('stage').classList.toggle('measured',data);
-  el('detail').hidden=data||comparing||track;
-  el('detail').textContent=expanded?tr("Hide profile"):tr("Show profile");
-  el('detail').setAttribute('aria-pressed',String(expanded));
-  el('readLabel').textContent=track?'TRACKING ID':data?'MEAN LUMA':'CRIME COEFFICIENT:';
-  el('readUnit').textContent=track?'':data?'%':comparing?'~ 30':'~ 300';
-  attr('value','textLength',data||comparing?51:63);
-  attr('readLabel','textLength',track?56:data?46:67);
-  el('stateLabel').textContent=track?'STATUS:':data?'SOURCE:':'TARGET:';
+  if(!simMode()){
+    el('readLabel').textContent=track?'TRACKING ID':'CRIME COEFFICIENT:';
+    el('readUnit').textContent=track?'':'~ 30';
+    attr('value','textLength',comparing?51:63);
+    attr('readLabel','textLength',track?56:67);
+    el('stateLabel').textContent=track?'STATUS:':'TARGET:';
+  }
+  simulation.update();
   el('mode').hidden=el('stats').hidden=!source||comparing;
   el('render').hidden=!source||isLive()||comparing;
   el('monitor').hidden=!monitoring||!source||comparing;
@@ -198,46 +160,23 @@ function paintLabels(frame) {
     label.setAttribute('opacity',blink ? .15 : (i===4 && k>0 && k<1) ? 0 : .68+.32*clamp((blend(2)-16)/23));
   });
 }
-function paint(t,fixed=false,stats=pipeline) {
-  if(faceMode()){refreshTracking(session);return}
-  const data=signalMode();
-  const f=Math.floor(t*30+.0001);
-  const ready=fixed||data;
-  // Text wipes over a held frame. The two cyan highlight strips flash once.
-  attr('readout','transform',fixed?'translate(640 210)':'translate(601 145)');
-  attr('mark','transform',fixed?'translate(506 133)':'translate(507 164)');
-  attr('numberReveal','width',ready?105:105*clamp((f-1)/8));
-  attr('wordReveal','width',ready?85:85*clamp((f-10)/9));
-  attr('numberFlash','opacity',!ready&&f>=10&&f<12 ? .62 : 0);
-  attr('wordFlash','opacity',!ready&&f>=19 ? .6*clamp((26-f)/4) : 0);
-  attr('mark','opacity',fixed ? .78 : .74);
-  paintLabels(fixed ? 0 : f);
-  // The corner card drifts ~33 x 19 px over 3.5 s in the 1280 x 720 reference.
-  // Hold its final position on longer shots. Expanded view keeps the old still layout.
-  const detail=fixed||expanded;
-  const travel=Math.min(t,3.5);
-  if(detail) move('records',fixed?742:731,209);
-  else move('records',845-7.55*travel,442-4.34*travel);
-  attr('records','opacity',detail?1:.22);
+function paintComparison(){
+  record(still);
+  move('readout',640,210);
+  move('mark',506,133);
+  attr('numberReveal','width',105);
+  attr('wordReveal','width',85);
+  attr('numberFlash','opacity',0);
+  attr('wordFlash','opacity',0);
+  attr('mark','opacity',.78);
+  paintLabels(0);
+  move('records',742,209);
+  attr('records','opacity',1);
   attr('sweep','height',300);
-  attr('badge','visibility',detail?'visible':'hidden');
-  if(data)drawSignal(t,stats);
-  else {
-    const value=fixed?'24.7':'322.4', verdict=fixed?'Not Target':'Simulation';
-    if(el('value').textContent!==value)el('value').textContent=value;
-    if(el('verdict').textContent!==verdict)el('verdict').textContent=verdict;
-  }
+  attr('badge','visibility','visible');
+  hudText('value','24.7');
+  hudText('verdict','Not Target');
 }
-function frame(now){
-  const dt=Math.max(0,Math.min(.07,(now-last)/1000));last=now;
-  if(!source && !stopped()){
-    elapsed+=dt*speed;
-    paint(elapsed);
-  }
-  if(!source&&!stopped())animation=requestAnimationFrame(frame);
-  else animation=null;
-}
-let animation=null;
 function note(msg) {
   clearTimeout(note.timer);
   el('notice').textContent=msg;
@@ -245,12 +184,11 @@ function note(msg) {
 }
 function sync(){
   el('play').textContent=paused?tr("Play"):tr("Pause");
-  el('play').disabled=comparing;
-  el('restart').disabled=el('speed').disabled=comparing||isLive();
+  el('play').disabled=!source||comparing;
+  el('restart').disabled=el('speed').disabled=!source||comparing||isLive();
   el('speed').textContent=isLive()?'1×':speed+'×';
   video.hidden=!source||comparing;
-  el('scene').hidden=!video.hidden;
-  el('reset').hidden=!source;
+  el('scene').hidden=!comparing;
   setOverlay();
   if(stopped()||!source) {
     reader.stop();
@@ -258,10 +196,6 @@ function sync(){
   } else {
     reader.start();
     video.play().catch(e=>{if(e.name==='NotAllowedError'){paused=true;sync();note(tr("Press Play to continue."))}});
-  }
-  if(!source&&!stopped()&&animation===null){
-    last=performance.now();
-    animation=requestAnimationFrame(frame);
   }
 }
 function split(){
@@ -276,10 +210,8 @@ function compare(){
   el('compare').textContent=comparing?tr("Back"):tr("Compare");
   el('compare').classList.toggle('active',comparing);
   for(const id of ['split','original','cut']) el(id).hidden=!comparing;
-  record(comparing?still:demo);
-  setOverlay();
-  if(comparing){split();paint(3,true)}else paint(elapsed);
   sync();
+  if(comparing){split();paintComparison()}
 }
 function clearSource(){
   simulation.close();
@@ -290,7 +222,6 @@ function clearSource(){
   el('output').close();
   reader.stop();
   disposeTracking();
-  pipeline.reset();
   video.pause();
   video.onended=null;
   video.srcObject=null;
@@ -304,11 +235,9 @@ function restart(){
   if(comparing||isLive())return;
   reader.stop();
   resetTracking();
-  pipeline.reset();
-  lastStatus=-Infinity;
-  elapsed=0;paused=false;
+  paused=false;
   if(source)video.currentTime=0;
-  sync();paint(0);
+  sync();
 }
 function useSource(input){
   const sample=input==='demo.mp4'||input==='av-demo.mp4';
@@ -319,9 +248,8 @@ function useSource(input){
   wake();
   note('');
   scrubbing=false;
-  measured=false;
   if(el('mode').value!=='sim')el('mode').value='face';
-  elapsed=0;paused=false;lastStatus=-Infinity;
+  paused=false;
   el('metrics').textContent=tr("Waiting for video");
   if(input instanceof Blob || sample){
     source=sample?input:URL.createObjectURL(input);
@@ -336,7 +264,7 @@ function useSource(input){
     video.srcObject=input;
     video.onended=()=>{if(source===input){clearSource();restart();note(tr("Stream ended."))}};
   }
-  sync();paint(0);
+  sync();
 }
 // Only release streams opened by this page. Host-provided streams belong to the caller.
 function stopCamera(){
@@ -379,7 +307,7 @@ el('file').onchange=()=>{
   el('file').value='';
   note(tr("Click a face to pin it. Press A for automatic selection."));
 };
-video.onseeking=()=>{if(source){pipeline.reset();simulation.reset();resetTracking()}};
+video.onseeking=()=>{if(source){simulation.reset();resetTracking()}};
 video.onseeked=()=>{
   if(faceMode())session.sample(video.currentTime,true);
   if(simMode())simulation.sample(video.currentTime);
@@ -409,14 +337,10 @@ el('seek').onchange=()=>{
 };
 video.onerror=()=>{if(source && video.error){clearSource();restart();note(tr("Cannot decode video. Try MP4 or WebM."))}};
 el('load').onclick=()=>el('file').click();
-el('reset').onclick=window.SibylInput.disconnect;
 el('mode').onchange=()=>{
-  if(simMode())peopleBook.pause();
   disposeTracking();
-  measured=el('mode').value==='signal';
-  pipeline.reset();
-  setOverlay();paint(elapsed);
-  note(!measured&&!faceMode()?tr("Story mode · All profiles and readings are fictional."):'');
+  setOverlay();
+  note('');
 };
 el('sample').onclick=()=>useSource(demoFile());
 el('stage').onclick=e=>{
@@ -450,12 +374,7 @@ el('points').onclick=()=>{
   el('points').setAttribute('aria-pressed',String(showPoints));
   paintFaces(session);
 };
-el('stats').onclick=()=>{monitoring=!monitoring;lastStatus=-Infinity;setOverlay()};
-el('delay').onclick=()=>{
-  pipeline.delay=({0:800,800:2500,2500:0})[pipeline.delay];
-  el('delay').textContent=tr("Delay ")+pipeline.delay+' ms';
-};
-el('detail').onclick=()=>{expanded=!expanded;setOverlay();paint(elapsed)};
+el('stats').onclick=()=>{monitoring=!monitoring;setOverlay()};
 el('compare').onclick=compare;
 el('split').oninput=split;
 el('restart').onclick=restart;
@@ -491,7 +410,6 @@ document.addEventListener('sibyl-language',()=>{
   el('compare').textContent=tr(comparing?'Back':'Compare');
   el('model').textContent=tr(model==='lite'?'Lite · 6':'Detail · 478');
   el('people').textContent=tr(el('autoEnroll').checked?'Profiles · Auto':'Profiles');
-  el('delay').textContent=tr('Delay ')+pipeline.delay+' ms';
   el('expand').textContent=tr(document.fullscreenElement?'Exit full screen':'Full screen');
   if(source==='demo.mp4'||source==='av-demo.mp4')el('sourceName').textContent=tr('Demo');
   el('play').textContent=tr(paused?'Play':'Pause');
@@ -520,7 +438,7 @@ document.onkeydown=e=>{
   if(e.target.matches('input,select')||(e.key===' '&&e.target.tagName==='BUTTON'))return;
   if(e.key.toLowerCase()==='w'){workspaceView(document.body.dataset.layout==='workspace'?'immersive':'workspace');return}
   if(e.key.toLowerCase()==='a'&&faceMode()){session.select(null);return}
-  const id=({' ':'play',c:'compare',r:'restart',f:'expand',g:'browse',i:'detail'})[e.key.toLowerCase()];
+  const id=({' ':'play',r:'restart',f:'expand'})[e.key.toLowerCase()];
   if(id&&!el(id).hidden){e.preventDefault();el(id).click()}
 };
 window.addEventListener('dragover',e=>e.preventDefault());

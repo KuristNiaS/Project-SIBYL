@@ -20,10 +20,10 @@ function workspaceView(view){
   const get=id=>document.getElementById(id);
   const place=(id,...controls)=>get(id).append(...controls.map(get));
   place('utilities','expand','language');
-  place('sourcesPane','sample','reset');
+  place('sourcesPane','sample');
   place('libraryPane','people','browse','compare');
   place('outputPane','render');
-  place('modePane','mode','lock','model','points','detail');
+  place('modePane','mode','lock','model','points');
   place('modelPane','mix','mixer');
   place('performancePane','stats','monitor');
   get('quickWorkspace').onclick=()=>workspaceView('workspace');

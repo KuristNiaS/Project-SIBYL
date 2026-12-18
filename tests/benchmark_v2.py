@@ -1,4 +1,4 @@
-"""Browser benchmark for V1 through V3 using the demo and a temporary local DB."""
+"""Browser benchmark for V1 through V4 using the demo and a temporary local DB."""
 import json
 import os
 from pathlib import Path

@@ -16,3 +16,7 @@ The public film combines app frames rendered offline at 30 FPS with original gra
 - [MediaPipe Tasks Vision 0.10.21](https://www.npmjs.com/package/@mediapipe/tasks-vision/v/0.10.21) from Google. Local JS and WASM with [Apache 2.0 notice](web/vendor/MediaPipe-LICENSE.txt). Model sources are [BlazeFace short range](https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite) and [Face Landmarker](https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task).
 - [OpenCV Zoo](https://github.com/opencv/opencv_zoo) supplies the [YuNet](models/face_detection_yunet-LICENSE.txt) and [SFace](models/face_recognition_sface-LICENSE.txt) ONNX models. Their respective notices are included.
 - The initial frontend was adapted from the supplied Sibyl project. Its contributors and all third-party creators retain their respective rights. No blanket software license is granted by this release.
+
+## V4 training
+
+V4 adds the song performances from RAVDESS and relative intensity supervision from [CREMA-D](https://github.com/CheyneyComputerScience/CREMA-D) by Houwei Cao et al. CREMA-D is available under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) with individual contents under [DbCL 1.0](https://opendatacommons.org/licenses/dbcl/1-0/). See the [training notes](training/README.md) for attribution, filtering and validation. The raw training sets are excluded.

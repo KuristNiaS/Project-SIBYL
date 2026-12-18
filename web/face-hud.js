@@ -2,7 +2,7 @@
 const trackId = id => String(id).padStart(4,'0');
 let focusStart = 0, shownTrack = null;
 let dialSide=1;
-// Reuse the supplied angled dossier outline with only temporary session data.
+// Reuse the angled dossier. Local matches are for preview only.
 const simPaper=document.getElementById('dossier').cloneNode(true);
 simPaper.removeAttribute('transform');
 simPaper.querySelector('#name').textContent='—';
@@ -10,7 +10,11 @@ simPaper.querySelector('#code').textContent='—';
 for(const text of simPaper.querySelectorAll('text')){
   if(text.textContent==='INSPECTOR')text.textContent='SIM';
 }
-const paperCode=simPaper.querySelector('#code');
+const paperCode=simPaper.querySelector('#code'),paperName=simPaper.querySelector('#name');
+function shortName(person){
+  const chars=Array.from(person?.name||'');
+  return chars.slice(0,8).join('')+(chars.length>8?'…':'');
+}
 for(const node of [simPaper,...simPaper.querySelectorAll('[id]')])node.removeAttribute('id');
 document.getElementById('simRecord').appendChild(simPaper);
 
@@ -36,7 +40,11 @@ function paintFaces(session) {
   hudFollow.begin(session);
   attr('scanPanel','display',sim?'none':'inline');
   attr('simRecord','display',sim&&main&&!monitoring?'inline':'none');
-  const code=main?'TRK-'+trackId(main.id):'—';
+  const person=main&&!exportJob ? session.identities.get(main.id)?.person : null;
+  const code=person?'P-'+trackId(person.id):main?'TRK-'+trackId(main.id):'—';
+  const alias=shortName(person);
+  attr('simRecord','opacity',person?'.86':'.32');
+  if(paperName.textContent!==(alias||'—'))paperName.textContent=alias||'—';
   if(paperCode.textContent!==code)paperCode.textContent=code;
   const count = session.faces.length;
   const visible=new Set();
@@ -47,14 +55,14 @@ function paintFaces(session) {
   attr('readout','display',main?'inline':'none');
   attr('crop','href',session.photo);
   for (const f of session.faces) {
-    const person = session.identities.get(f.id)?.person;
+    const person = !exportJob&&session.identities.get(f.id)?.person;
     const b = f.rect;
     const active = main === f;
     const color = active ? '#96f9ff' : '#bddee5';
     visible.add('box'+f.id);
     const corners=boxNode('box'+f.id,'path',{fill:'none',stroke:color,'stroke-width':sim?1.1:active?1.8:1.2,
       opacity:sim&&!monitoring?.38:active?.92:.68});
-    const label=(!sim||monitoring)&&boxNode('label'+f.id,'text',{'font-size':10,fill:color,
+    const label=(!sim||monitoring||person)&&boxNode('label'+f.id,'text',{'font-size':10,fill:color,
       'letter-spacing':1,opacity:active?1:.85});
     if(label){
       visible.add('label'+f.id);
@@ -100,17 +108,12 @@ function paintFaces(session) {
   hudFollow.aim('dial'+main.id+':'+dialSide,[Math.max(60,Math.min(903,dialX)),Math.max(62,Math.min(507,cy-12))],
     ([x,y])=>move('readout',x,y),26);
   hudFollow.end();
-  const person=session.identities.get(main.id)?.person;
   if(!sim){
     hudText('readLabel',person?'PERSON ID':'TRACKING ID');
     hudText('value',trackId(person?.id ?? main.id));
     hudText('verdict',session.pin ? 'Pinned' : person ? 'Matched' : 'Tracking');
-  }
-  if(!sim){
     hudText('trackCode',person?'ID:  P-'+trackId(person.id):'ID:  TRK-'+trackId(main.id));
-    const alias=Array.from(person?.name||'');
-    hudText('trackMode',alias.length ? alias.slice(0,8).join('')+(alias.length>8?'…':'') :
-      person?'REGISTERED':session.pin?'MANUAL LOCK':'AUTO TRACK');
+    hudText('trackMode',alias||(person?'REGISTERED':session.pin?'MANUAL LOCK':'AUTO TRACK'));
     hudText('pointsCount',person ? 'TRK '+trackId(main.id)+'   /   '+person.visits+(person.visits===1?' VISIT':' VISITS') : 'TEMPORARY ID');
     hudText('profileScope',person?'LOCAL PROFILE':'LOCAL SESSION');
   }

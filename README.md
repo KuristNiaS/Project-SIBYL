@@ -1,4 +1,4 @@
-# Project SIBYL · v1.0
+# Project SIBYL · V4-A
 
 [中文说明](README.zh-CN.md) · [Release notes](CHANGELOG.md) · [Credits](CREDITS.md) · [Model report](training/README.md)
 
@@ -6,9 +6,17 @@
 
 A local desktop browser app for face tracking, audiovisual performance visualization and optional, consent-based profiles. The display is inspired by science fiction. The fictional number represents a visual effect driven by changes in movement and sound. It cannot establish criminal intent, mental state or real-world risk.
 
+## V4-A is the default on main
+
+Two GRUs estimate facial and vocal performance intensity separately. A learned gate blends their ratings. **Stable display** smooths the combined readout. Under **Mix**, you can compare V1 through V4 or switch to one input.
+
+Across six actor-held-out folds and five seeds, mean absolute error on 1,437 RAVDESS speech clips fell from 0.4140 with V3 to 0.4051 with V4-A on a 1–5 scale. The paired interval includes zero. The clearer change was a 33% reduction in the 95th percentile of successive prediction changes. [Version comparison](training/versions/README.md) · [Fusion experiments](training/v4abc/README.md)
+
+The v1.0 downloads and demo below document V3. Download the **main** branch for V4-A.
+
 **[Watch the 89-second demo](https://github.com/KuristNiaS/Project-SIBYL/releases/download/v1.0/Project-SIBYL-v1.0-Architecture.mp4)** · [Chinese subtitles](https://github.com/KuristNiaS/Project-SIBYL/releases/download/v1.0/Project-SIBYL-v1.0-Architecture.zh-CN.srt) · [Original 63-second cut](https://github.com/KuristNiaS/Project-SIBYL/releases/download/v1.0/Project-SIBYL-v1.0.mp4)
 
-At **00:24**, the actor's clip splits into facial landmarks and an audio waveform. Follow both streams through the GRUs to the 103-input linear layer, then see the full architecture at **00:46**.
+In the V3 demo at **00:24**, the actor's clip splits into facial landmarks and an audio waveform. Follow both streams through the GRUs to the 103-input linear layer, then see the full architecture at **00:46**.
 
 The film uses actual model output rendered offline at 30 FPS. The two-person sequence uses interpolation for playback only. Detection uses original frames. Live preview adjusts detection resolution to the workload and briefly extrapolates the motion of the overlay. Preview and in-app export frame rates depend on the device and its current load.
 
@@ -37,11 +45,11 @@ Move the pointer to reveal the controls. Press **W** to enter Workspace. **Esc**
 
 ## Profiles and privacy
 
-Use **Profiles** to search by ID, name or tag, sort by visits or last seen, edit or delete. Select **Face tracking** to enroll a clear face with informed consent. Auto-enrollment is off by default. Switching sources turns it off. Matching against saved profiles is active in tracking mode. Similar faces may be confused. This is unsuitable for access control.
+Use **Profiles** to search by ID, name or tag, sort by visits or last seen, edit or delete. Use **Simulation** or **Face tracking** to enroll a clear face with informed consent. Auto-enrollment is off by default. Switching sources turns it off. Matching against saved profiles is active in both modes. Similar faces may be confused. This is unsuitable for access control.
 
 Local SQLite stores face embeddings, optional labels and visit information in `data/people.sqlite3` without application-level encryption. A face crop is sent only to your loopback server for enrollment or matching. The app does not save the crop. Never share the data directory. Simulation uses temporary tracks and keeps scores separate from profiles. The sound track is shared across visible actors.
 
-## Dual-stream GRU architecture
+## V3 architecture in the demo
 
 [![Facial motion and voice enter separate GRUs. Their states and window statistics form a 103-feature vector for acting intensity regression.](docs/figures/SIBYL-V3-EN.png)](docs/figures/SIBYL-V3-EN.pdf)
 
@@ -57,10 +65,10 @@ The example traces use one RAVDESS performance from the training set. The figure
 Local video / camera
   ├── Browser worker → MediaPipe → temporary tracks → overlay
   ├── Face motion + Web Audio → 3.2 s window → dual GRU → HUD + cues
-  └── Tracking mode → loopback Python → YuNet + SFace → SQLite
+  └── Shared profiles → loopback Python → YuNet + SFace → SQLite
 ```
 
-V3 uses 2,840 trainable parameters. Single-input mode uses a Ridge baseline. Six-fold evaluation on 1,437 paired clips from 24 actors yielded a mean absolute error of 0.413 on a 1–5 scale. Studio performances may not generalize to conversational video.
+Studio performances may not generalize to conversational video.
 
 ## Development
 

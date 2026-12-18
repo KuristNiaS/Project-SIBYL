@@ -30,7 +30,7 @@
 </aside>
 <div id="viewport">
 <main id="stage" aria-label="SIBYL tracking view">
-  <img id="scene" alt="" src="assets/field.svg">
+  <img id="scene" alt="" hidden>
   <video id="footage" playsinline muted loop hidden></video>
   <div id="optics"></div>
   <svg id="fixedHud" viewBox="0 0 1024 576" aria-label="Viewfinder and gauges">
@@ -256,22 +256,6 @@
         </g>
       </g>
     </g>
-    <g id="signal" transform="translate(744 211) skewY(5)">
-      <path d="M0 20L20 0H141L155 12H248L258 22V170L245 183H12L0 171Z" fill="#07191f" fill-opacity=".79" stroke="#9ac6c9"/>
-      <use href="#tab" x="17" y="20" fill="#22d5df"/>
-      <text x="35" y="19" font-size="10" fill="#86f6f6">SIBYL   /   VIDEO SIGNAL</text>
-      <path d="M14 29H245M14 71H245M14 137H245" stroke="#adf6ff" opacity=".34"/>
-      <text x="15" y="45" font-size="10">FRAME DIFFERENCE</text>
-      <text x="148" y="45" font-size="10">ROLLING MEAN</text>
-      <text id="difference" x="15" y="65" font-size="19">—</text>
-      <text id="average" x="148" y="65" font-size="19" fill="#62edf0">—</text>
-      <path d="M15 103H243M15 79V127H243M91 79V127M167 79V127" stroke="#b7dfeb" opacity=".24" fill="none"/>
-      <path id="curve" fill="none" stroke="#58e0e8" stroke-width="1.5"/>
-      <text x="15" y="152" font-size="9" fill="#9cbec1">SOURCE TIME</text>
-      <text id="signalState" x="147" y="152" font-size="9" fill="#9cbec1">WAITING</text>
-      <text id="streamTime" x="15" y="171" font-size="16">00:00.000</text>
-      <text id="streamFrames" x="147" y="171" font-size="16">0 FRAMES</text>
-    </g>
   </svg>
   <img id="original" src="assets/field.svg" hidden alt="Calibration field">
   <div id="cut" hidden></div>
@@ -280,7 +264,6 @@
 </div>
 <aside id="monitor" hidden aria-label="Processing status">
   <span id="metrics"></span>
-  <button id="delay" title="Apply delay to rolling statistics only">Delay 0 ms</button>
   <label id="ecoControl" hidden title="Limit face detection to 384 px and 6 FPS"><input id="eco" type="checkbox"> Eco</label>
   <label id="rateControl">Rate limit <input type="range" min="4" max="20" value="10" id="rate"><output id="rateText">10 FPS</output></label>
 </aside>
@@ -294,6 +277,7 @@
       <option value="voice">Voice only</option>
     </select>
     <select id="fusion" aria-label="Fusion model">
+      <option value="v4">V4 · Gated GRU</option>
       <option value="v3">V3 · GRU</option>
       <option value="v2">V2 · MLP</option>
       <option value="v1">V1 · Ridge</option>
@@ -302,6 +286,7 @@
       <option value="everyday">Everyday</option>
       <option value="original">Original scale</option>
     </select>
+    <label id="stableControl"><input type="checkbox" id="stableFusion" checked autocomplete="off"> Stable display</label>
     <b style="color:#ead062">0–99.9</b><span>Below limit</span>
     <b style="color:#6ce6ff">100–299.9</b><span>Elevated</span>
     <b style="color:#ff729b">300+</b><span>Critical</span>
@@ -324,12 +309,11 @@
   <button id="play" title="Space">Pause</button>
   <button id="restart" title="R">Replay</button>
   <button id="speed" title="Speed">1×</button>
-  <button id="detail" title="I" aria-pressed="false">Show profile</button>
   <button hidden id="compare" title="C">Compare</button>
   <button hidden id="browse" title="G">Gallery</button>
   <select id="mode" aria-label="Overlay mode" hidden>
     <option value="sim" selected>Simulation</option>
-    <option value="face">Face tracking</option><option value="signal">Video data</option><option value="story">Story</option>
+    <option value="face">Face tracking</option>
   </select>
   <button id="mix" hidden aria-expanded="false" aria-controls="mixer">Mix</button>
   <button id="sound" hidden aria-pressed="false">Sound off</button>
@@ -341,7 +325,6 @@
   <button id="stats" hidden aria-pressed="false">Stats</button>
   <button id="render" hidden>Export</button>
   <input id="file" type="file" accept="video/*" hidden>
-  <button id="reset" hidden>Scene</button>
   <button id="expand" title="F">Full screen</button>
   <button id="language" type="button">日本語</button>
 </nav>
@@ -372,7 +355,6 @@
       <option value="visits">Most visits</option>
       <option value="id">Profile ID</option>
     </select>
-    <button id="goTracking">Open tracking</button>
   </div>
   <div id="profiles"></div>
   <p class="privacy">Only enroll people with their consent. Face features, names and visits stay on this device. Photos are not stored. Side views, obstructions and similar faces can cause errors.</p>
@@ -403,6 +385,7 @@
 <script src="mlp.js"></script>
 <script src="sequence.js"></script>
 <script src="acting-v3.js"></script>
+<script src="acting-v4.js"></script>
 <script src="gru.js"></script>
 <script src="scene.js"></script>
 <script src="follow.js"></script>

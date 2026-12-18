@@ -1,3 +1,9 @@
+# Main · V4-A
+
+- Default to gated dual GRUs with optional display stabilization. Keep V1 through V3 available for comparison.
+- Share consent-based profiles across Simulation and Face tracking. Remove Story and Video data.
+- Include the training pipeline, evaluation by actor and comparisons of three fusion heads.
+
 # Project SIBYL v1.0
 
 The first public package combines live face tracking, a fictional audiovisual display and an optional local profile manager. Start in Immersive, press **W** to switch to Workspace or choose Cinema to keep playback controls visible.

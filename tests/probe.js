@@ -24,16 +24,18 @@
   }
   try{
     const xs=[],windows=[],detection=[],sides=[];
-    const both=SceneMeter.prototype.predictBoth;
-    SceneMeter.prototype.predictBoth=function(x){
-      if(this.version==='v3'){
+    const streams=SceneMeter.prototype.predictStreams;
+    SceneMeter.prototype.predictStreams=function(face,voice){
+      if(face&&voice){
+        const x=face.concat(voice);
         xs.push(x);
-        windows.push({x,faces:this.faces.slice(),sounds:this.sounds.slice(),time:this.time});
+        windows.push({x,face,voice,faces:this.faces.slice(),sounds:this.sounds.slice(),time:this.time});
       }
-      return both.call(this,x);
+      return streams.call(this,face,voice);
     };
     await until(()=>session?.primary&&video.currentTime>.4);
-    assert(el('fusion').value==='v3'&&v3Available&&v2Available,'Missing V3/V2');
+    assert(el('fusion').value==='v4'&&v4Available&&v3Available&&v2Available,'Missing V4/V3/V2');
+    assert([...el('mode').options].map(o=>o.value).join(',')==='sim,face','available modes');
     const receive=session.receive.bind(session);
     session.receive=data=>{
       if(Number.isFinite(data.ms))detection.push(data.ms);
@@ -56,6 +58,7 @@
       };
     }
     const stats={standard:await measure()};
+    await until(()=>session?.primary&&lastLabelFrame===34);
     const qtLabels=Array.from(el('labels').children);
     assert(el('qt').getBoundingClientRect().width>0&&getComputedStyle(el('qt')).visibility==='visible','QT panel after lock');
     assert(qtLabels.length===5&&qtLabels[1].textContent==='QT-02'&&qtLabels[1].getAttribute('font-size')==='39','QT-02 settled slot');
@@ -69,7 +72,7 @@
     stats.eco=await measure();
     el('stats').click();
     el('mix').click();
-    await until(()=>el('modelSource').textContent.startsWith('V3'));
+    await until(()=>el('modelSource').textContent.startsWith('V4 · FACE + VOICE'));
     el('play').click();
     assert(el('displayScale').value==='everyday','everyday by default');
     assert(!el('announce').checked&&el('cueInterval').value==='10','voice defaults');
@@ -90,6 +93,11 @@
     assert(opts.interval===15&&opts.volume===.55,'voice export settings');
     el('announce').checked=false;
     const before=Number(el('coefficient').textContent);
+    assert(el('stableFusion').checked&&!el('stableControl').hidden,'stable V4 default');
+    el('stableFusion').click();
+    assert(!new VideoExport().scene.meter.stable,'export comparison');
+    el('stableFusion').click();
+    assert(new VideoExport().scene.meter.stable&&Number(el('coefficient').textContent)===before,'restore stable V4');
     for(const key of ['original','everyday']){
       el('displayScale').value=key;
       el('displayScale').dispatchEvent(new Event('change'));
@@ -104,17 +112,19 @@
       const output=new VideoExport();
       assert(output.scene.meter.version===value,'export selection');
     };
-    version('v1');version('v2');version('v3');
+    version('v1');version('v2');version('v3');version('v4');
     el('language').click();
     assert(document.documentElement.lang==='ja'&&el('fusion').getAttribute('aria-label')==='統合モデル','Japanese');
     assert(el('ecoControl').textContent.includes('省電力'),'Japanese eco');
+    assert(el('stableControl').textContent.includes('表示の安定化'),'Japanese stability');
     assert(el('displayScale').selectedOptions[0].textContent==='日常','Japanese scale');
     assert((el('voiceControls').textContent.includes('日本語音声')||el('voiceControls').textContent.includes('システム音'))&&
       el('cueInterval').selectedOptions[0].textContent==='15 秒','Japanese interval');
     el('language').click();
     el('inputs').value='face';
     el('inputs').dispatchEvent(new Event('change'));
-    assert(el('fusion').disabled&&el('modelSource').textContent==='V1 · FACE','face mode');
+    assert(!el('fusion').disabled&&el('modelSource').textContent==='V4 · FACE','face mode');
+    assert(el('stableControl').hidden,'hide stabilization for single inputs');
     el('eco').click();
     assert(session.maxSide===480&&session.rate===8,'restore profile');
     assert(localStorage.getItem('sibyl.eco')==='off','restore preference');
@@ -122,6 +132,8 @@
     stats.mlpMedianUs=bench(x=>predictMLP(actingV2,x),xs);
     stats.gruWithSequenceMedianUs=bench(({x,faces,sounds,time})=>
       recurrentPredict(buildSequence(faces,sounds,time),x),windows,150);
+    stats.v4WithSequenceMedianUs=bench(({face,voice,faces,sounds,time})=>
+      gatedPredict(buildSequence(faces,sounds,time),face,voice).both,windows,150);
     await send(stats);
   }catch(e){await send({error:e.message,stack:e.stack})}
 })();

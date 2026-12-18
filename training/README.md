@@ -1,5 +1,58 @@
 # 连续表演强度与虚构指数
 
+## V4 双路门控 GRU
+
+[V4-A、B、C 三架构训练验证](v4abc/README.md) 比较了现有门控、MLP 直接回归与 MLP 修正门控。5 个种子、6 折交叉验证的结果支持继续保留 A。下文的 V4 单次结果使用种子 2026。
+
+网页默认加载 [V4 权重](../web/acting-v4.js)。预测目标是演员在片段中的表演强度。数据里没有犯罪或个人风险标注。人物库、姓名、档案、用户视频都不参与训练。
+
+| 数据 | 有效片段 | 用法 |
+| --- | ---: | --- |
+| RAVDESS Speech | 1,437 | 朗读音画联合评分，1 至 5 |
+| RAVDESS Song | 1,012 | 演唱音画联合评分，1 至 5 |
+| CREMA-D IEO | 1,302 | 同一演员、同一句台词、同类表演的 434 组低中高相对顺序 |
+| CREMA-D 中性对照 | 178 | 仅用于验证和选择增强策略，未用于拟合或标准化 |
+
+前 3 行共 3,751 段，来自两套数据的 115 个演员编号。RAVDESS 朗读和演唱共用演员编号。CREMA-D 从 [官方仓库](https://github.com/CheyneyComputerScience/CREMA-D) 中选取所有标明 LO、MD、HI 的片段和 IEO、DFA 两句的中性对照。根据上游勘误排除 1064_IEO_DIS_MD 合集，实际下载 1,546 段。使用网页同款 MediaPipe 模型按约 8 Hz 提取动作。缺失有效面部或声音特征时舍弃，分级组仅保留完整三元组。没有把观众对中性表演的评分当成高强度。
+
+### 结构和训练
+
+沿用 V3 的 3.2 秒窗口和 16 个时间区间。面部与声音各用一个 16 单元 GRU。每支从末状态、时间均值及本路汇总特征读出表演强度和一个权重参数。两路参数之差经 sigmoid 映射，得到 0.15 至 0.85 的面部权重 w，声音权重为 1 − w。融合评分等于 w × 面部评分 + (1 − w) × 声音评分。两路仅在此处相互作用。浏览器先分别平滑分支预测和权重，再做加权。稳定显示额外限制变化速度，上升时可能暂时低于两路。两路均有效时，回落不超过两路较大的当前估计。关闭麦克风、切人或跳转会清除对应历史。
+
+训练 20 轮。主任务是双路平方误差，两路辅助损失各乘 0.35。CREMA-D 使用相邻档位差距不足 0.25 时的平方惩罚，0.25 为训练超参数。每批最多 128 条有评分的样本，另混入完整三元组。Adam 前 14 轮学习率 0.0035，其余为 0.001，dropout 0.1，矩阵 L2 系数 0.001。仅在训练时以 45% 概率按原顺序循环该片段内有声的时间区间，保留汇总特征，以减少模型对录音留白的依赖。增强没有增加独立样本数。
+
+### 按演员分组的六折验证
+
+同一演员的全部片段固定在同一折。RAVDESS 每折留出 4 人，CREMA-D 按演员编号轮流分配。测试时不做增强。表中均为原有 1,437 段朗读的留出预测，未经过显示刻度或 UI 平滑。
+
+| 训练方案 | 平均绝对误差 | 均方根误差 | 相关系数 |
+| --- | ---: | ---: | ---: |
+| V3 | 0.4132 | 0.5147 | 0.5397 |
+| V4 仅朗读 | 0.4073 | 0.5066 | 0.5483 |
+| V4 朗读与演唱 | 0.4097 | 0.5090 | 0.5427 |
+| V4 全部数据，关闭连续语音增强 | 0.3997 | 0.4977 | 0.5693 |
+| V4 全部数据，开启连续语音增强 | 0.4042 | 0.5023 | 0.5592 |
+
+开启增强后，178 段 CREMA-D 中性对照达到日常刻度 100 的数量从 11 降到 2。考虑连续音轨表现，默认采用最后一行。它在 CREMA-D 的 434 组三元组中有 394 组高档得分超过低档。V4 相对 V3 的朗读误差平均减少约 2.2%，按演员重采样 5,000 次的差值 95% 区间为 −0.0240 至 +0.0034，包含零。当前证据不足以确认跨演员的普遍提升。对照组参与了参数选择，未独立验证真实日常对话、多语言或复杂混音。详见[逐组报告](metrics-v4.json)和[训练方案对照](comparison-v4.json)。
+
+共 2,914 个参数，网页模型脚本 38,873 字节。训练完成后对 3,929 个窗口核对 Python 与 JavaScript 的两路、融合与权重输出，最大差异小于 0.000001。本机无界面 Chrome 短测中，V3 和 V4 序列构建加推理分别约 0.075 和 0.077 毫秒，不含上游面捕和音频特征计算。标准和省电模式各测 7 秒，均为 208 帧，浏览器报告零丢帧。短测不代表长期功耗。
+
+### 复现 V4
+
+日常使用无需安装训练依赖。本次使用 Python 3.14、NumPy、Node.js、curl，CREMA-D 首次提取还需要 mediapipe 1.4.0、av 19.1.0 和网页自带的 face_landmarker.task。训练原始数据和特征留在被 Git 忽略的 training/raw 下。以下命令在项目根目录运行。机器已有特征缓存时可跳过下载和提取，直接运行最后两条。
+
+```powershell
+python -B training/download.py --song
+python -B training/prepare_v4.py
+python -B training/crema_download.py
+python -m pip install mediapipe av
+python -B training/crema_extract.py
+python -B training/train_v4.py
+python -B training/compare_v4.py
+```
+
+训练和对比脚本不需要连网，不读人物库。
+
 ## V3 双路 GRU
 
 最近 3.2 秒按时间戳分成 16 个 200 毫秒区间。训练提取器、网页预览和导出共用 `web/sequence.js`。每个区间保留两组特征。
@@ -40,7 +93,7 @@ V2 只更换面部与声音联合分支。隐藏层分别有 32 和 16 个 ReLU 
 
 ## 指标怎么来
 
-每段表演的训练目标来自 Livingstone 与 Russo 的 [PLOS ONE 论文](https://doi.org/10.1371/journal.pone.0196391) 和 [S1 Table](https://doi.org/10.1371/journal.pone.0196391.s004)。使用 Speech 工作表中音画联合条件的 Intensity(M)，即观看者给出的 1 到 5 级表演强度评分的平均值。保留中性演绎。演员编号只用于划分测试组。
+RAVDESS 的训练目标来自 Livingstone 与 Russo 的 [PLOS ONE 论文](https://doi.org/10.1371/journal.pone.0196391) 和 [S1 Table](https://doi.org/10.1371/journal.pone.0196391.s004)。V1 至 V3 使用 Speech 工作表，V4 增加 Song 工作表。两表均取音画联合条件的 Intensity(M)，即观看者给出的 1 到 5 级表演强度评分的平均值。保留中性演绎。演员编号用于分组，不进入模型。
 
 这批数据没有犯罪标签。观众认为某段演出强烈，可能因为演员在大笑、惊喜或提高音量。分数无法判断违法行为、心理状态或个人风险。请仅在获得同意的角色表演中使用。
 
@@ -74,7 +127,7 @@ V2 只更换面部与声音联合分支。隐藏层分别有 32 和 16 个 ReLU 
 
 [逐组结果](metrics.json) 反映录音室内英语表演的离线表现。最终发布的权重使用所有可用样本重训，演示片段也来自这套数据。实时窗口、摄像角度、不同追踪器、麦克风、语言、多人混音和背景音乐都会影响数值。没有在用户的真实摄像头环境中校准。模型不做说话人分离。
 
-## 在 E 盘复现
+## 复现 V1 至 V3
 
 日常使用无需训练。重训需要 Python 3.10+、NumPy、Node.js 18+ 和 curl。在项目根目录运行以下命令。下载器默认把约 627 MB 的资料留在 training/raw，按数据源公开的 MD5 及评分表的 SHA-256 检查文件。随项目发布的压缩包省略该目录。
 
@@ -89,11 +142,14 @@ python -B -m unittest discover -s tests -v
 python -B tests/benchmark_v2.py
 ```
 
-只训练 V3 时，在数据下载完毕后直接运行 `python -B training/train_v3.py`。它调用 V1、V2 的训练函数作对照，保留旧版权重，生成 web/acting-v3.js 和 training/metrics-v3.json。各版本通过 extract.cjs 调用与前端共用的 web/features.js。V1 生成 web/acting-model.js 和 training/metrics.json。V2 生成 web/acting-v2.js 和 training/metrics-v2.json。最后一条性能测试命令沿用旧文件名，现已覆盖三个版本，使用本机 Chrome、临时配置和测试数据库。可用 CHROME 环境变量指定浏览器路径。web/demo-levels.js 保存示例音轨按 100 毫秒分段的 audioFrame 特征，保证浏览器禁止有声自动播放时也能预览。外部文件和麦克风实时提取。
+只训练 V3 时，在数据下载完毕后直接运行 `python -B training/train_v3.py`。它调用 V1、V2 的训练函数作对照，保留旧版权重，生成 web/acting-v3.js 和 training/metrics-v3.json。各版本通过 extract.cjs 调用与前端共用的 web/features.js。V1 生成 web/acting-model.js 和 training/metrics.json。V2 生成 web/acting-v2.js 和 training/metrics-v2.json。最后一条性能测试命令沿用旧文件名，现已覆盖四个版本，使用本机 Chrome、临时配置和测试数据库。可用 CHROME 环境变量指定浏览器路径。web/demo-levels.js 保存示例音轨按 100 毫秒分段的 audioFrame 特征，保证浏览器禁止有声自动播放时也能预览。外部文件和麦克风实时提取。
 
 单独复现刻度对照时，备齐原始数据后运行 `python -B training/scale_check.py` 即可。该脚本在内存中拟合各折模型，仅写出汇总文件 `training/scale-report.json`。
 
 ## 来源与署名
+
+- V4 另使用 Steven R. Livingstone 和 Frank A. Russo 的 [RAVDESS](https://zenodo.org/records/1188976) Audio_Song_Actors_01-24.zip。
+- V4 使用 Houwei Cao 等人的 [CREMA-D](https://github.com/CheyneyComputerScience/CREMA-D) 中 VideoFlash 的部分音视频和 processedResults/summaryTable.csv 文件名目录。[数据论文](https://pmc.ncbi.nlm.nih.gov/articles/PMC4313618/)。数据库采用 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)，单项内容采用 [DbCL 1.0](https://opendatacommons.org/licenses/dbcl/1-0/)。本机完成筛选和特征提取，网页不含 CREMA-D 原始视频。
 
 - [RAVDESS](https://doi.org/10.5281/zenodo.1188976)，Steven R. Livingstone 和 Frank A. Russo，2018。使用 Audio_Speech_Actors_01-24.zip。示例从 Video_Speech_Actor_01.zip 选取 01-01-03-01-01-01-01、01-01-03-02-01-01-01、01-01-08-01-01-01-01、01-01-08-02-01-01-01，依次拼接并调整画幅和编码。截图、导出预览叠加了项目界面。
 - [RAVDESS Facial Landmark Tracking](https://doi.org/10.5281/zenodo.3255102)，Riley Swanson、Steven R. Livingstone 和 Frank A. Russo，2019。使用 FacialTracking_Actors_01-24.zip，选取二维关键点并转换成动态统计量。

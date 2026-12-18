@@ -58,7 +58,7 @@ function chooseOutput(){
     outputMessage(tr("Export unavailable"),tr("Use desktop Chrome or Edge."),'');
     return;
   }
-  const mode=simMode()?tr('Simulation'):faceMode()?tr("Tracking · Automatic selection from the start"):measured?tr("Video data"):expanded?tr("Story · Full profile"):tr("Story");
+  const mode=simMode()?tr('Simulation'):tr("Tracking · Automatic selection from the start");
   const voice=simMode()&&el('announce').checked&&Number(el('cueVolume').value)>0;
   outputMessage(tr("Export"),mode+'　／　'+formatTime(video.duration).slice(0,-4)+
     (voice?'　／　'+tr('System tones included'):''),
@@ -70,14 +70,11 @@ class VideoExport {
     // on an ended player can give a silent audio track on subsequent exports.
     this.player=document.createElement('video');
     this.player.muted=true;
-    this.stats=new StreamPipeline();
-    this.stats.delay=pipeline.delay;
-    this.tracking=faceMode();
     if(simMode())this.scene=new SceneInput(this.player,source==='av-demo.mp4');
     if(this.scene&&el('announce').checked&&Number(el('cueVolume').value)>0){
       this.voiceSettings=simulation.voiceSettings();
     }
-    this.reader=new VideoFrames(this.player,frame=>this.frame(frame),()=>!this.tracking);
+    this.reader=new VideoFrames(this.player,frame=>this.frame(frame),()=>false);
     this.controller=new AbortController();
     const lite=el('quality').value==='540';
     this.width=lite?960:1280;
@@ -121,10 +118,7 @@ class VideoExport {
         if(document.hidden)this.cancel(tr("Export canceled because the page went into the background."));
       },{signal});
       const layers=await loadLayers();
-      this.base=await decodeLayer(measured||this.tracking&&!this.scene?layers.signal:layers.story);
-      if(!measured){
-        
-      }
+      this.base=await decodeLayer(this.scene?layers.story:layers.signal);
       if(signal.aborted)return;
       // Inline only vector definitions. The PNG-dependent layers are cached
       // separately so the recording canvas stays origin-clean even on file://.
@@ -134,8 +128,7 @@ class VideoExport {
       defs.querySelector('#wordMask').remove();
       const style=layers.style+'#stage.tracking #dial{fill:#06bbc9} #stage.tracking #readout{filter:none;opacity:.96} #stage.tracking #crop{filter:grayscale(.65) brightness(1.16)}'+
         (this.scene?'#stage.tracking #readout{opacity:.87;filter:blur(.4px);text-shadow:0 1px 3px #000,0 0 4px #09161e} #readout>circle:nth-child(2){opacity:.34} #stateLabel{font-size:8px} #verdict{font-size:13px}':'');
-      this.prefix='<svg xmlns="http://www.w3.org/2000/svg" id="stage" class="'+(measured?'measured':this.tracking?'tracking':'')+
-        '" width="'+this.width+'" height="'+this.height+'" viewBox="0 0 1024 576"><style>'+style+'</style>'+defs.outerHTML;
+      this.prefix='<svg xmlns="http://www.w3.org/2000/svg" id="stage" class="tracking" width="'+this.width+'" height="'+this.height+'" viewBox="0 0 1024 576"><style>'+style+'</style>'+defs.outerHTML;
       const player=this.player;
       await new Promise((resolve,reject)=>{
         // A detached video can fire loadeddata before its first decoded
@@ -148,23 +141,21 @@ class VideoExport {
       });
       if(signal.aborted)return;
       player.addEventListener('error',()=>this.cancel(tr("Video decoding interrupted.")),{signal});
-      if(this.tracking){
-        // Prime the first frame before recording. The preview retains its own IDs.
-        shownTrack=null;
-        await new Promise((resolve,reject)=>{
-          this.session=new FaceSession(player,this.scene?'detail':model,s=>{
-            if(signal.aborted)return;
-            if(s.state==='ERROR')return this.cancel(tr("Face model unavailable. Export stopped."));
-            if(s.ms===null)return;
-            paintFaces(s);
-            resolve();
-          });
-          this.session.rate=Number(el('rate').value);
-          this.session.capturePortrait=!this.scene;
-          if(this.scene)this.session.maxSide=session.maxSide;
-          signal.addEventListener('abort',reject,{once:true});
+      // Prime the first frame before recording. The preview retains its own IDs.
+      shownTrack=null;
+      await new Promise((resolve,reject)=>{
+        this.session=new FaceSession(player,this.scene?'detail':model,s=>{
+          if(signal.aborted)return;
+          if(s.state==='ERROR')return this.cancel(tr("Face model unavailable. Export stopped."));
+          if(s.ms===null)return;
+          paintFaces(s);
+          resolve();
         });
-      }else paint(0,false,this.stats);
+        this.session.rate=Number(el('rate').value);
+        this.session.capturePortrait=!this.scene;
+        if(this.scene)this.session.maxSide=session.maxSide;
+        signal.addEventListener('abort',reject,{once:true});
+      });
       this.scene?.reset();
       await this.compose();
       if(signal.aborted)return;
@@ -241,48 +232,29 @@ class VideoExport {
   async compose(){
     const player=this.player;
     const {width,height}=this;
-    const w=Math.min(player.videoWidth,player.videoHeight*16/9),h=w*9/16;
-    if(this.held){
-      this.ctx.drawImage(player,(player.videoWidth-w)/2,(player.videoHeight-h)/2,w,h,0,0,width,height);
-      this.ctx.drawImage(this.held,0,0);
-      return;
-    }
-    if(this.tracking){
-      const view=this.session.view;
-      this.buffer.fillStyle='#11171b';
-      this.buffer.fillRect(0,0,width,height);
-      this.buffer.drawImage(player,view.x*width,view.y*height,view.w*width,view.h*height);
-    }else this.buffer.drawImage(player,(player.videoWidth-w)/2,(player.videoHeight-h)/2,w,h,0,0,width,height);
+    const view=this.session.view;
+    this.buffer.fillStyle='#11171b';
+    this.buffer.fillRect(0,0,width,height);
+    this.buffer.drawImage(player,view.x*width,view.y*height,view.w*width,view.h*height);
     if(this.tint)this.buffer.drawImage(this.tint,0,0);
     this.buffer.drawImage(this.base,0,0,width,height);
     const hud=el('hud').cloneNode(true);
-    hud.querySelector(measured||this.tracking||this.card?'#records':'#badge').remove();
-    if(!this.tracking)hud.querySelector('#faceLayer').remove();
-    if(!measured)hud.querySelector('#signal').remove();
-    if(expanded&&!measured&&!this.tracking)hud.querySelector('#photo')?.remove();
+    hud.querySelector('#records').remove();
+    // A hidden card may still contain a preview alias from the other mode.
+    hud.querySelector(this.scene?'#trackCard':'#simRecord').remove();
     const masks='<defs>'+el('numberMask').outerHTML+el('wordMask').outerHTML+'</defs>';
     const xml=this.prefix+masks+hud.outerHTML+'</svg>';
     const image=await decodeLayer('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(xml));
     if(this.controller.signal.aborted)return;
     this.ctx.drawImage(this.buffer.canvas,0,0);
     this.ctx.drawImage(image,0,0);
-    if(this.card)this.ctx.drawImage(this.card,0,0,width,height);
-    if(!this.tracking&&!measured&&this.last>=3.5){
-      this.held=document.createElement('canvas');
-      this.held.width=width;
-      this.held.height=height;
-      const layer=this.held.getContext('2d');
-      for(const item of [this.base,image,this.card])if(item)layer.drawImage(item,0,0,width,height);
-    }
   }
   frame(frame){
-    if(measured)this.stats.push(frame);
     this.session?.sample(frame.time);
     this.scene?.sample(frame.time);
     if(this.busy||Math.floor(frame.time*this.fps+.001)<=Math.floor(this.last*this.fps+.001))return;
     this.busy=true;
     this.last=frame.time;
-    if(!this.tracking)paint(this.last,false,this.stats);
     el('progress').value=this.last/this.player.duration;
     el('progressText').textContent=tr("Exporting　")+Math.floor(100*el('progress').value)+'%';
     this.compose().catch(()=>this.cancel(tr("Overlay failed. Export stopped."))).finally(()=>{this.busy=false});
@@ -291,7 +263,7 @@ class VideoExport {
     hudFollow.clear();
     this.controller.abort();
     this.session?.close();
-    if(this.tracking)shownTrack=null;
+    shownTrack=null;
     exportJob=null;
     if(this.recorder&&this.recorder.state!=='inactive')this.recorder.stop();
     this.stream?.getTracks().forEach(track=>track.stop());
@@ -304,8 +276,7 @@ class VideoExport {
     this.ctx.canvas.remove();
     el('stage').classList.remove('rendering');
     el('recording').hidden=true;
-    this.stats.reset();
-    paint(elapsed);
+    setOverlay();
     wake();
   }
   cancel(message=tr("Export canceled")){

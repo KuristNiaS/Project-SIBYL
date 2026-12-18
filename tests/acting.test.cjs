@@ -63,8 +63,8 @@ test('face geometry is translation and scale invariant and ignores still proport
 });
 
 test('steady face stays below 100 with silence or modest audio variation on the everyday scale',()=>{
-  for(const voiced of [false,true]){
-    const meter=new SceneMeter();
+  for(const version of ['v3','v4'])for(const voiced of [false,true]){
+    const meter=new SceneMeter(version);
     for(let i=0;i<40;i++){
       meter.face(i/10,1,[.015,.35,.07,.19]);
       meter.push(i/10,voiced?[-35+i%5,750,2200,.85,90+i%3]:null);
@@ -74,7 +74,8 @@ test('steady face stays below 100 with silence or modest audio variation on the 
     assert.ok(Number.isFinite(reading.score)&&reading.score<100);
     if(voiced){
       meter.scale='original';
-      assert.ok(meter.read('auto').score>=100);
+      assert.equal(meter.read('auto').score,fictionalIndex(reading.display??reading.both,'original'));
+      if(version==='v3')assert.ok(meter.read('auto').score>=100);
     }
   }
 });

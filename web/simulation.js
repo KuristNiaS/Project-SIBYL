@@ -12,7 +12,7 @@ function paintScene(meter,input){
   attr('value','textLength',score==null?20:score<100?51:63);
   attr('readLabel','textLength',67);
   if(!monitoring)return;
-  const version=mode==='both'?meter.version.toUpperCase():'V1';
+  const version=mode==='both'||meter.version==='v4'?meter.version.toUpperCase():'V1';
   hudText('modelSource',score==null?tr('WAITING'):
     version+' · '+tr(mode==='both'?'FACE + VOICE':mode==='voice'?'VOICE':'FACE'));
   hudText('coefficient',score==null?'—':score.toFixed(1));
@@ -43,7 +43,7 @@ class SceneInput {
     this.player=player;
     this.demo=demo;
     this.settings=el('inputs').value;
-    this.meter=new SceneMeter(el('fusion').value,this.settings,el('displayScale').value);
+    this.meter=new SceneMeter(el('fusion').value,this.settings,el('displayScale').value,el('stableFusion').checked);
   }
   reset(){
     this.cues?.stop();
@@ -218,11 +218,12 @@ const simulation=(()=>{
   }
   function controls(){
     cues?.stop();
-    el('fusion').disabled=(!v3Available&&!v2Available)||el('inputs').value!=='auto';
+    el('fusion').disabled=!v4Available&&((!v3Available&&!v2Available)||el('inputs').value!=='auto');
+    el('stableControl').hidden=el('inputs').value!=='auto'||!['v3','v4'].includes(el('fusion').value);
     if(scene){
       scene.settings=el('inputs').value;
       scene.meter.scale=el('displayScale').value;
-      scene.meter.setVersion(el('fusion').value,scene.settings);
+      scene.meter.setVersion(el('fusion').value,scene.settings,el('stableFusion').checked);
       scene.draw();
     }
   }
@@ -265,15 +266,22 @@ const simulation=(()=>{
       }
     };
     el('inputs').onchange=controls;
+    const stable=el('stableFusion');
+    try{stable.checked=localStorage.getItem('sibyl.stableFusion')!=='off'}catch{}
+    stable.onchange=()=>{
+      try{localStorage.setItem('sibyl.stableFusion',stable.checked?'on':'off')}catch{}
+      controls();
+    };
     const scale=el('displayScale');
     try{scale.value=localStorage.getItem('sibyl.scale')==='original'?'original':'everyday'}catch{}
     scale.onchange=()=>{
       try{localStorage.setItem('sibyl.scale',scale.value)}catch{}
       controls();
     };
+    el('fusion').querySelector('[value="v4"]').disabled=!v4Available;
     el('fusion').querySelector('[value="v3"]').disabled=!v3Available;
     el('fusion').querySelector('[value="v2"]').disabled=!v2Available;
-    if(!v3Available)el('fusion').value=v2Available?'v2':'v1';
+    if(!v4Available)el('fusion').value=v3Available?'v3':v2Available?'v2':'v1';
     el('fusion').onchange=controls;
     controls();
   }

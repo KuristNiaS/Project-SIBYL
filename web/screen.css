@@ -10,7 +10,7 @@ body {margin:0;background:#030506;color:#ecfaf9;font:14px "Microsoft YaHei",sans
 #fixedHud {isolation:isolate;contain:paint;transform:translateZ(0);filter:blur(.36px)}
 #area,#logo {filter:blur(.42px)}
 #readout {opacity:.83}
-#stage:is(.measured,.compare) #dial {fill:#0aa5b9}
+#stage.compare #dial {fill:#0aa5b9}
 #readout,#records {filter:blur(.55px)}
 #stage.compare .clipState,#stage:not(.compare) .stillState {display:none}
 .num {font:italic 900 25px Arial,sans-serif;font-size:inherit;font-variant-numeric:tabular-nums}
@@ -24,13 +24,8 @@ body {margin:0;background:#030506;color:#ecfaf9;font:14px "Microsoft YaHei",sans
 #switchIcon {filter:drop-shadow(0 1px 2px #081629b3) blur(.6px)}
 #labels {font-weight:400;font-synthesis:none}
 #labels text:nth-child(n+4) {font-family:"Arial Narrow",Arial,sans-serif;font-weight:700}
-#stage:not(.measured) #signal,
-#stage.measured :is(#qt,#mark,#records),
-#stage.measured #upper > :not(circle) {display:none}
-#stage.measured #signal {font-variant-numeric:tabular-nums}
 #monitor {position:fixed;top:12px;display:flex;align-items:center;gap:10px;max-width:96vw;padding:4px 6px 4px 14px;
   background:#04171dee;color:#b0e4e6;border:1px solid #52838880;border-radius:5px;font:13px/1.6 Consolas,"Microsoft YaHei",sans-serif}
-#delay {background:#18404a;white-space:nowrap}
 #stats[aria-pressed="true"] {color:#69f1f4}
 #stage.compare #optics {display:none}
 #stage.compare :is(#fixedHud,#hud) {filter:blur(.7px);opacity:.88}
@@ -160,7 +155,8 @@ input[type=range]{accent-color:#60e8f2;cursor:pointer}
 @media(max-width:850px){#mixer{width:100%;gap:5px 10px}#mixer input{width:60px}}
 #voiceControls{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px 14px;flex-basis:100%;border-top:1px solid #53899255;padding:6px 0 3px}
 #voiceControls label{display:flex;gap:7px;align-items:center;cursor:pointer}
-#voiceControls #announce{accent-color:#70eff6;width:15px;height:15px;margin:0}
+#stableControl{display:flex;align-items:center;gap:6px}
+#voiceControls #announce,#mixer #stableFusion{accent-color:#70eff6;width:15px;height:15px;margin:0}
 #voiceControls label:has(:checked),#volumeText{color:#70eff6}
 #volumeText{font-variant-numeric:tabular-nums;width:4ch}
 #voiceControls #cueVolume{width:96px}

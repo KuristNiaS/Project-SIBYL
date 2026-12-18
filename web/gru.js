@@ -2,9 +2,8 @@
 
 // Both branches use the same reset-after GRU convention as training.
 // Reuse buffers between calls, but start each 3.2 second window at zero.
-function createActingGRU(model){
+function createActingBranches(model){
   const {steps,hidden:h,params,scale}=model;
-  const joined=new Float64Array(5*h+23);
   function normalize(x,stats,i){
     const z=(x-stats.mean[i])/stats.std[i];
     return Math.min(3,Math.max(-3,z));
@@ -34,7 +33,41 @@ function createActingGRU(model){
       return states;
     };
   }
-  const faceNet=branch(0),voiceNet=branch(1);
+  return {faceNet:branch(0),voiceNet:branch(1),normalize};
+}
+
+function createActingGRU(model){
+  const {steps,hidden:h,params,scale}=model;
+  const {faceNet,voiceNet,normalize}=createActingBranches(model);
+  const joined=new Float64Array(5*h+23);
+  if(model.version===4){
+    // Independent readouts ensure a single input gets exactly the same
+    // estimate whether or not its partner was present. No shared intercept.
+    function head(states,offset,stats,start,count){
+      const w=params[offset],bias=params[offset+1],width=2*h+count;
+      let rating=bias[0],logit=bias[1];
+      for(let i=0;i<h;i++){
+        const last=states[(steps-1)*h+i];
+        let mean=0;
+        for(let k=i;k<states.length;k+=h)mean+=states[k]/steps;
+        rating+=last*w[i]+mean*w[h+i];
+        logit+=last*w[width+i]+mean*w[width+h+i];
+      }
+      for(let i=0;i<count;i++){
+        const z=normalize(Math.sqrt(stats[i]),scale[2],start+i);
+        rating+=z*w[2*h+i];
+        logit+=z*w[width+2*h+i];
+      }
+      return {rating:Math.min(5,Math.max(1,rating)),logit};
+    }
+    return (seq,faceStats,voiceStats)=>{
+      const f=faceStats&&head(faceNet(seq.face),6,faceStats,0,12);
+      const v=voiceStats&&head(voiceNet(seq.voice),8,voiceStats,12,11);
+      const weight=f&&v ? .15+.70/(1+Math.exp(v.logit-f.logit)) : null;
+      return {face:f?.rating??null,voice:v?.rating??null,weight,
+        both:weight==null?null:weight*f.rating+(1-weight)*v.rating};
+    };
+  }
   return (seq,summary)=>{
     const f=faceNet(seq.face),v=voiceNet(seq.voice);
     for(let i=0;i<h;i++){
@@ -54,4 +87,4 @@ function createActingGRU(model){
     return Math.min(5,Math.max(1,rating));
   };
 }
-if(typeof module!=='undefined')module.exports={createActingGRU};
+if(typeof module!=='undefined')module.exports={createActingGRU,createActingBranches};

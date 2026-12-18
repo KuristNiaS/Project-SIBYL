@@ -3,6 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import hashlib
 import subprocess
+import sys
 import time
 
 DATA = Path(__file__).resolve().parent / "raw"
@@ -11,6 +12,7 @@ RATINGS_HASH = "15cf6f28117594918a64a728218d9da9cfdb41755f49648a8ca7644c99dfb8e9
 SOURCE = {
     "face": ("3255102", "FacialTracking_Actors_01-24.zip", 417163019, "5753bbc64a9a790f8a8d3e03cba526ee"),
     "speech": ("1188976", "Audio_Speech_Actors_01-24.zip", 208468073, "bc696df654c87fed845eb13823edef8a"),
+    "song": ("1188976", "Audio_Song_Actors_01-24.zip", 225505317, "5411230427d67a21e18aa4d466e6d1b9"),
 }
 
 
@@ -55,6 +57,8 @@ if __name__ == "__main__":
     with ThreadPoolExecutor(max_workers=4) as pool:
         jobs = {}
         for name, (_, _, size, _) in SOURCE.items():
+            if name == "song" and "--song" not in sys.argv:
+                continue
             if valid(name):
                 continue
             dest = DATA / (name + ".zip")
